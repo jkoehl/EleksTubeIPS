@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiki clock scenes</title>
+<style>
+:root{color-scheme:dark;--bg:#17110d;--panel:#231a14;--line:#46362a;--text:#f3e8da;--dim:#b8a590;--gif:#f0793a;--still:#4d6f6c;--bad:#ff8d7a}
+*{box-sizing:border-box}body{margin:0;padding:24px clamp(16px,3vw,48px);background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+header{display:flex;gap:16px;align-items:center;flex-wrap:wrap}h1{font-size:18px;margin:0 auto 0 0}h2{font-size:15px;margin:0 0 8px}
+select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;min-height:36px}
+button{cursor:pointer}:focus-visible{outline:2px solid var(--gif);outline-offset:2px}
+#stage{display:flex;justify-content:space-between;margin:28px 0;padding:3%;background:#0d0906;border-radius:10px}
+#stage canvas{width:8.16%;aspect-ratio:135/240;background:#000;border-radius:4px}
+#stage.close{justify-content:center;gap:1%}#stage.close canvas{width:14%}
+.transport{display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}#time{font-variant-numeric:tabular-nums;min-width:110px;text-align:right}
+#tracks{position:relative;cursor:pointer;touch-action:none}.track{display:grid;grid-template-columns:60px 1fr;align-items:center;height:28px;color:var(--dim)}
+.lane{position:relative;height:22px}.seg{position:absolute;inset-block:0;border-left:2px solid var(--bg);background:var(--still);color:#fff;font-size:12px;line-height:22px;padding:0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.seg.gif{background:var(--gif);color:#1d0d04}.seg.held{background:repeating-linear-gradient(135deg,#6b4431 0 5px,#5a3828 5px 10px)}
+#head{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none}
+.key{display:flex;gap:18px;color:var(--dim);font-size:13px;margin:8px 0 24px 60px;flex-wrap:wrap}.key i{display:inline-block;width:14px;height:10px;margin-right:6px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:32px}dl{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:0}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}dt{color:var(--dim)}
+ul{margin:0;padding-left:18px}.bad{color:var(--bad)}pre{margin:0;overflow:auto;font:13px/1.5 ui-monospace,monospace;color:var(--dim)}
+</style></head><body>
+<header><h1>Tiki clock scenes</h1><label>Scene <select id="pick"></select></label><label><input type="checkbox" id="close"> Close-up (not real spacing)</label></header>
+<div id="stage"></div>
+<div class="transport"><button id="play">Pause</button><button id="restart">Restart</button><button id="back">Back one frame</button><button id="next">Forward one frame</button><span id="time"></span></div>
+<div id="tracks"></div>
+<div class="key"><span><i style="background:var(--gif)"></i>GIF playing</span><span><i style="background:#6b4431"></i>GIF stopped, last frame stays</span><span><i style="background:var(--still)"></i>Still picture</span></div>
+<div class="cols"><section><h2>Checks</h2><div id="checks" role="status"></div></section>
+<section><h2>Load on the clock (estimates)</h2><dl id="load"></dl></section>
+<section><h2>scene.txt</h2><pre id="text"></pre></section></div>
+<script type="module">
+import {decodeGif} from './gif.mjs';
+import {parse,compile,files,frameAt,segmentAt,TUBES,WIDTH,HEIGHT,FRAME_MS,STILL_BYTES,MAX_GIFS} from './timeline.mjs';
+const $=id=>document.getElementById(id), query=new URLSearchParams(location.search);
+const screens=Array.from({length:TUBES},(_,i)=>{const c=document.createElement('canvas');c.width=WIDTH;c.height=HEIGHT;c.setAttribute('role','img');c.setAttribute('aria-label',`Tube ${i+1}`);$('stage').append(c);return{ctx:c.getContext('2d'),shown:null}});
+let scene=null,sizes={},signature='',now=0,playing=true,clock=performance.now(),loading=false;
+
+async function loadAsset(url,name){
+  const r=await fetch(url);if(!r.ok)throw new Error(name);
+  if(/\.gif$/i.test(name))return decodeGif(await r.arrayBuffer());
+  const img=await createImageBitmap(await r.blob()),c=new OffscreenCanvas(img.width,img.height),x=c.getContext('2d');
+  x.drawImage(img,0,0);
+  return{width:img.width,height:img.height,duration:0,frames:[{rgba:x.getImageData(0,0,img.width,img.height).data,area:img.width*img.height}]};
+}
+async function refresh(){
+  if(loading)return;loading=true;
+  try{
+    const all=await(await fetch('/api/scenes')).json(),names=Object.keys(all);
+    if([...$('pick').options].map(o=>o.value).join('/')!==names.join('/')){const keep=$('pick').value||query.get('scene');$('pick').replaceChildren(...names.map(n=>new Option(n,n)));if(names.includes(keep))$('pick').value=keep}
+    const name=$('pick').value;
+    if(!name){$('checks').textContent='No scenes yet. Add a folder with a scene.txt to scenes.';return}
+    const sig=name+JSON.stringify(all[name]);
+    if(sig===signature)return;
+    const changedScene=!signature.startsWith(name+'{'),base=`scenes/${encodeURIComponent(name)}/`;
+    const text=await(await fetch(base+'scene.txt')).text(),parsed=parse(text),assets={};
+    await Promise.all(files(parsed).map(async f=>{try{assets[f]=await loadAsset(base+encodeURIComponent(f),f)}catch(e){console.error(f,e)}}));
+    sizes=all[name];scene=compile(parsed,assets);signature=sig;
+    if(changedScene)now=+(query.get('t')||0)*1000;
+    if(now>=scene.length)now=0;
+    if(query.has('paused')&&changedScene)setPlaying(false);
+    $('text').textContent=text;screens.forEach(s=>s.shown=null);describe();draw();
+  }catch(e){console.error(e);$('checks').textContent="Can't reach the previewer. Is serve.py still running?";signature=''}
+  finally{loading=false}
+}
+function describe(){
+  const pct=t=>100*t/(scene.length||1)+'%',head=document.createElement('div');head.id='head';
+  $('tracks').replaceChildren(...scene.tracks.map((track,i)=>{
+    const row=document.createElement('div'),lane=document.createElement('div');row.className='track';row.append(`Tube ${i+1}`,lane);lane.className='lane';
+    const add=(from,to,cls,label)=>{if(to<=from)return;const d=document.createElement('div');d.className='seg '+cls;d.style.left=pct(from);d.style.width=pct(to-from);d.textContent=label;d.title=label;lane.append(d)};
+    track.forEach((s,n)=>{const end=track[n+1]?.start??scene.length;if(s.gif){add(s.start,s.stop,'gif',s.file);add(s.stop,end,'held','')}else add(s.start,end,'',s.file)});
+    return row}),head);
+  const list=(items,cls)=>{const u=document.createElement('ul');u.className=cls;u.append(...items.map(t=>{const l=document.createElement('li');l.textContent=t;return l}));return u};
+  $('checks').replaceChildren(...(scene.errors.length?[list(scene.errors,'bad')]:[]),...(scene.notes.length?[list(scene.notes,'')]:[]));
+  if(!scene.errors.length&&!scene.notes.length)$('checks').textContent='No problems found.';
+  const peak=scene.load.reduce((a,b)=>b.ms>a.ms?b:a,{ms:0,t:0}),most=Math.max(0,...scene.load.map(l=>l.gifs));
+  const bytes=files(scene).reduce((n,f)=>n+(/\.gif$/i.test(f)?sizes[f]?.[0]??0:STILL_BYTES),0);
+  const rows=[['Most GIFs at once',`${most} of ${MAX_GIFS}`],['Busiest frame, sending only',`${peak.ms.toFixed(0)} of ${FRAME_MS} ms, at ${(peak.t/1000).toFixed(1)} s`],['Storage, stills as 8-bit BMP',`${(bytes/1048576).toFixed(1)} of 6.4 MB`]];
+  $('load').replaceChildren(...rows.flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return[t,d]}));
+}
+function draw(){
+  if(!scene)return;
+  scene.tracks.forEach((track,i)=>{const s=screens[i],seg=segmentAt(track,now),f=seg&&frameAt(seg,now);if(f===s.shown)return;s.shown=f;s.ctx.clearRect(0,0,WIDTH,HEIGHT);if(f)s.ctx.putImageData(new ImageData(f.rgba,seg.asset.width),0,0)});
+  $('time').textContent=`${(now/1000).toFixed(1)} / ${(scene.length/1000).toFixed(1)} s`;
+  const h=$('head');if(h)h.style.left=`calc(60px + (100% - 60px) * ${now/(scene.length||1)})`;
+}
+function setPlaying(on){playing=on;$('play').textContent=on?'Pause':'Play'}
+function step(ms){setPlaying(false);now=Math.min(Math.max(0,now+ms),Math.max(0,(scene?.length??0)-1));draw()}
+function tick(t){const d=t-clock;clock=t;if(playing&&scene?.length){now=(now+d)%scene.length;draw()}requestAnimationFrame(tick)}
+$('play').onclick=()=>setPlaying(!playing);$('restart').onclick=()=>{now=0;draw()};$('back').onclick=()=>step(-FRAME_MS);$('next').onclick=()=>step(FRAME_MS);
+$('pick').onchange=refresh;$('close').onchange=e=>$('stage').classList.toggle('close',e.target.checked);
+const seek=e=>{const r=$('tracks').getBoundingClientRect();now=Math.min(Math.max(0,(e.clientX-r.left-60)/(r.width-60)),.9999)*scene.length;draw()};
+$('tracks').onpointerdown=e=>{if(!scene)return;$('tracks').setPointerCapture(e.pointerId);seek(e)};$('tracks').onpointermove=e=>{if(e.buttons&&scene)seek(e)};
+await refresh();setInterval(refresh,1000);requestAnimationFrame(t=>{clock=t;tick(t)});
+</script></body></html>
