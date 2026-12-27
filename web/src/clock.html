@@ -18,19 +18,59 @@
 			</div>
 			<div class="dispInline">
 				<fieldset data-role="controlgroup" data-type="horizontal" data-mini="true" id="display_type">
-					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);" type="radio" name="time_or_date" id="display_time" value="0">
+					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);setVisibility('slides_options', this, ['3']);" type="radio" name="time_or_date" id="display_time" value="0">
 					<label for="display_time">Time</label>
-					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);" type="radio" name="time_or_date" id="display_date" value="1">
+					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);setVisibility('slides_options', this, ['3']);" type="radio" name="time_or_date" id="display_date" value="1">
 					<label for="display_date">Date</label>
-					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);" type="radio" name="time_or_date" id="display_weather" value="2">
+					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);setVisibility('slides_options', this, ['3']);" type="radio" name="time_or_date" id="display_weather" value="2">
 					<label for="display_weather">Weather</label>
-					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);" type="radio" name="time_or_date" id="display_slides" value="3">
+					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);setVisibility('slides_options', this, ['3']);" type="radio" name="time_or_date" id="display_slides" value="3">
 					<label for="display_slides">Slide Show</label>
 				</fieldset>
 			</div>
 			<div class="clearFloats"></div>
-			<label for="display_cycle">Cycle Time, Date, Weather <span class="unit">(seconds each, 0 = off)</span></label>
-			<input onchange="throttleElementChange(this, 100)" type="range" data-highlight="true" name="display_cycle" id="display_cycle" min="0" max="240" value="0">
+			<div id="cycle_options">
+				<label for="display_cycle">Cycle Time, Date, Weather <span class="unit">(seconds each, 0 = off)</span></label>
+				<input onchange="throttleElementChange(this, 100)" type="range" data-highlight="true" name="display_cycle" id="display_cycle" min="0" max="240" value="0">
+			</div>
+			<div class="clearFloats"></div>
+			<div class="dispInlineLabel">
+				<label for="auto_switch_choice">Auto-switch</label>
+			</div>
+			<div class="dispInline">
+				<fieldset data-role="controlgroup" data-type="horizontal" data-mini="true" id="auto_switch_choice">
+					<input onchange="elementChange(this);setVisibility('switch_options', this, ['true']);setVisibility('cycle_options', this, ['false']);" type="radio" name="auto_switch" id="auto_switch_off" value="false">
+					<label for="auto_switch_off">Off</label>
+					<input onchange="elementChange(this);setVisibility('switch_options', this, ['true']);setVisibility('cycle_options', this, ['false']);" type="radio" name="auto_switch" id="auto_switch_on" value="true">
+					<label for="auto_switch_on">On</label>
+				</fieldset>
+			</div>
+			<div class="clearFloats"></div>
+			<div id="switch_options" style="display: none;">
+				<p class="hint">Seconds on each display, 0 to skip it. Weather is also skipped without an API key.</p>
+					<label for="switch_time">Time</label>
+					<input onchange="elementChange(this)" type="number" name="switch_time" id="switch_time" min="0" max="3600" step="1" data-mini="true">
+					<label for="switch_date">Date</label>
+					<input onchange="elementChange(this)" type="number" name="switch_date" id="switch_date" min="0" max="3600" step="1" data-mini="true">
+					<label for="switch_weather">Weather</label>
+					<input onchange="elementChange(this)" type="number" name="switch_weather" id="switch_weather" min="0" max="3600" step="1" data-mini="true">
+					<label for="switch_slides">Slide Show</label>
+					<input onchange="elementChange(this)" type="number" name="switch_slides" id="switch_slides" min="0" max="3600" step="1" data-mini="true">
+			</div>
+			<div id="slides_options" style="display: none;">
+				<div class="clearFloats"></div>
+				<div class="dispInlineLabel">
+					<label for="slide_order">Pictures</label>
+				</div>
+				<div class="dispInline">
+					<fieldset data-role="controlgroup" data-type="horizontal" data-mini="true" id="slide_order">
+						<input onchange="elementChange(this)" type="radio" name="slide_transition" id="slides_random" value="0">
+						<label for="slides_random">Random</label>
+						<input onchange="elementChange(this)" type="radio" name="slide_transition" id="slides_fixed" value="1">
+						<label for="slides_fixed">Fixed</label>
+					</fieldset>
+				</div>
+			</div>
 			<div id="time_container" style="display: none;">
 				<div class="clearFloats"></div>
 				<div class="dispInlineLabel">

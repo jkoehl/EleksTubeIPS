@@ -36,11 +36,16 @@ public:
         FOUR_WITH_SLIDESHOW
     };
 
+    enum SlideTransition {
+        SLIDES_RANDOM = 0,  // Every 10 seconds, a random display changes to a random picture
+        SLIDES_FIXED        // Pictures 0 to 5 stay on the displays, in order from the left
+    };
+
     IPSClock();
 
     static IntConfigItem& getTimeOrDate() { static IntConfigItem time_or_date("time_or_date", TIME); return time_or_date; }	// time
     static ByteConfigItem& getDateFormat() { static ByteConfigItem date_format("date_format", USA); return date_format; }			// mm-dd-yy, dd-mm-yy, yy-mm-dd
-    static ByteConfigItem& getSlideTransition() { static ByteConfigItem slide_transition("slide_transition", 0); return slide_transition; }	// 0 == random
+    static ByteConfigItem& getSlideTransition() { static ByteConfigItem slide_transition("slide_transition", SLIDES_RANDOM); return slide_transition; }	// SlideTransition
     static BooleanConfigItem& getHourFormat() { static BooleanConfigItem hour_format("hour_format", true); return hour_format; }	// 12/24 hour
     static ByteConfigItem& getFourDigitDisplay() { static ByteConfigItem four_digit_display("four_digit_display", FOUR_WITH_WEATHER); return four_digit_display; }	// 6 or 4 digit clock or 4 digits + weather
     static BooleanConfigItem& getLeadingZero() { static BooleanConfigItem leading_zero("leading_zero", true); return leading_zero; }	//
@@ -52,6 +57,13 @@ public:
     static ByteConfigItem& getBrightnessConfig() { static ByteConfigItem brightness_config("brightness_config", 255); return brightness_config; }
     static StringConfigItem& getCustomData() { static StringConfigItem custom_data("custom_data", 10, ""); return custom_data; }	// Custom data for MQTT
     static ByteConfigItem& getDisplayCycle() { static ByteConfigItem display_cycle("display_cycle", 0); return display_cycle; }	// Seconds on each of time, date and weather, 0 to stay on one
+    // Auto-switch, which replaces the display cycle while it's on. Seconds on each display, 0 to skip it
+    static BooleanConfigItem& getAutoSwitch() { static BooleanConfigItem auto_switch("auto_switch", false); return auto_switch; }
+    static IntConfigItem& getSwitchTime() { static IntConfigItem switch_time("switch_time", 60); return switch_time; }
+    static IntConfigItem& getSwitchDate() { static IntConfigItem switch_date("switch_date", 10); return switch_date; }
+    static IntConfigItem& getSwitchWeather() { static IntConfigItem switch_weather("switch_weather", 10); return switch_weather; }
+    static IntConfigItem& getSwitchSlides() { static IntConfigItem switch_slides("switch_slides", 20); return switch_slides; }
+    static uint16_t getSwitchSeconds(int timeOrDate);
     static bool setCustomData(const String &value);
 
     void init();

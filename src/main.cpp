@@ -394,6 +394,18 @@ CompositeConfigItem passwordConfig("passwords", 0, passwordSet);
 // Settings added after 2.1.16. Number of LEDs.
 IntConfigItem ledCount("led_count", NUM_LEDS);
 
+// Auto-switch settings. They have to stay last, see upgradeEEPROM().
+IRAMPtrArray<BaseConfigItem*> rotationSet {
+	&IPSClock::getAutoSwitch(),
+	&IPSClock::getSwitchTime(),
+	&IPSClock::getSwitchDate(),
+	&IPSClock::getSwitchWeather(),
+	&IPSClock::getSwitchSlides(),
+	0
+};
+
+CompositeConfigItem rotationConfig("rotation", 0, rotationSet);
+
 // All configurations
 IRAMPtrArray<BaseConfigItem*> configSetRoot {
 	&globalConfig,
@@ -409,6 +421,7 @@ IRAMPtrArray<BaseConfigItem*> configSetRoot {
 	&accessPointConfig,
 	&passwordConfig,
 	&Backlights::getLEDCount(),
+	&rotationConfig,
 	0
 };
 
@@ -535,10 +548,51 @@ void onDisplayChanged(ConfigItem<int> &item) {
 	weather->redraw();
 }
 
+void onSlideTransitionChanged(ConfigItem<byte> &item) {
+	tfts->invalidateAllDigits();
+}
+
+void onAutoSwitchChanged(ConfigItem<bool> &item) {
+	lastDisplayChange = millis();	// Show the current display for its whole time first
+}
+
+// Moves on to the next display that has a time set, once this one has been shown for its own. One that's
+// skipped but was chosen with the button or in the web UI is shown for a minute. Like the display cycle,
+// it isn't saved. Custom text covers every display, so it waits for that to be cleared.
+void autoSwitchDisplays() {
+	IntConfigItem &display = IPSClock::getTimeOrDate();
+	uint16_t seconds = IPSClock::getSwitchSeconds(display.value);
+	if (seconds == 0) {
+		seconds = 60;
+	}
+
+	if (IPSClock::getCustomData().value.length() > 0 || millis() - lastDisplayChange < seconds * 1000UL) {
+		return;
+	}
+
+	for (int i = 1; i < 4; i++) {
+		int next = (display.value + i) % 4;
+		if (IPSClock::getSwitchSeconds(next) == 0
+				|| (next == IPSClock::WEATHER && WeatherService::getWeatherToken().value.length() == 0)) {
+			continue;
+		}
+
+		display.value = next;
+		broadcastUpdate(display);
+		display.notify();
+		return;
+	}
+}
+
 // Moves on to the next of time, date and weather once the display has been shown for the cycle time.
 // Weather is skipped without an API key. The display isn't saved, so the flash isn't written every
 // few seconds, and after a restart the clock starts on the one chosen last.
 void cycleDisplays() {
+	if (IPSClock::getAutoSwitch().value) {
+		autoSwitchDisplays();
+		return;
+	}
+
 	uint8_t seconds = IPSClock::getDisplayCycle().value;
 	if (seconds == 0 || millis() - lastDisplayChange < seconds * 1000UL) {
 		return;
@@ -906,6 +960,8 @@ void clockTaskFn(void *pArg) {
 	ipsClock->setImageUnpacker(imageUnpacker);
 	ipsClock->setTimeSync(timeSync);
 	ipsClock->getTimeOrDate().setCallback(onDisplayChanged);
+	IPSClock::getSlideTransition().setCallback(onSlideTransitionChanged);
+	IPSClock::getAutoSwitch().setCallback(onAutoSwitchChanged);
 	ipsClock->getBrightnessConfig().setCallback(onBrightnessChanged);
 
 	*oldSlidesSet = slidesSet->value;
@@ -1972,9 +2028,9 @@ void redrawMenu() {
 	tfts->getSprite().pushSprite(0, 0);
 }
 
-// The display cycle is shown on the clock page, but stored apart from the other clock settings
+// The display cycle and auto-switch are shown on the clock page, but stored apart from the other clock settings
 String clockCallback() {
-	return "\"display_cycle\":" + IPSClock::getDisplayCycle().toJSON();
+	return "\"display_cycle\":" + IPSClock::getDisplayCycle().toJSON() + "," + rotationConfig.toJSON(true);
 }
 
 // The MQTT page is sent everything but the password, and only whether there is one

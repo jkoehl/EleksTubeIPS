@@ -170,6 +170,12 @@ var state = {
 		'four_digit_display': 2,
 		'brightness_config': 200,
 		'display_cycle': 30,
+		'slide_transition': 0,
+		'auto_switch': false,
+		'switch_time': 60,
+		'switch_date': 10,
+		'switch_weather': 10,
+		'switch_slides': 20,
 		'set_icon_clock': 'Foo'
 	},
 	"2": {

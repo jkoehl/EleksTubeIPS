@@ -31,6 +31,20 @@ bool IPSClock::setCustomData(const String &value) {
     return true;
 }
 
+// How many seconds auto-switch shows a display for, 0 if it's skipped. At most an hour.
+uint16_t IPSClock::getSwitchSeconds(int timeOrDate) {
+    int seconds = 0;
+
+    switch (timeOrDate) {
+        case TIME: seconds = getSwitchTime().value; break;
+        case DATE: seconds = getSwitchDate().value; break;
+        case WEATHER: seconds = getSwitchWeather().value; break;
+        case SLIDE_SHOW: seconds = getSwitchSlides().value; break;
+    }
+
+    return constrain(seconds, 0, 3600);
+}
+
 void IPSClock::init() {
 	displayTimer.init(millis(), 0);
     oldClockFace = getClockFace().value;
@@ -236,6 +250,14 @@ void IPSClock::loop() {
                 tfts->setDigit(MINUTES_TENS, digitToName[month / 10], TFTs::yes);
                 tfts->setDigit(HOURS_ONES, digitToName[day % 10], TFTs::yes);
                 tfts->setDigit(HOURS_TENS, digitToName[day / 10], TFTs::yes);
+            } else if (getTimeOrDate().value == SLIDE_SHOW && getSlideTransition().value == SLIDES_FIXED) {
+                // Only draws the ones that aren't already showing
+                tfts->setDigit(HOURS_TENS, digitToName[0], TFTs::yes);
+                tfts->setDigit(HOURS_ONES, digitToName[1], TFTs::yes);
+                tfts->setDigit(MINUTES_TENS, digitToName[2], TFTs::yes);
+                tfts->setDigit(MINUTES_ONES, digitToName[3], TFTs::yes);
+                tfts->setDigit(SECONDS_TENS, digitToName[4], TFTs::yes);
+                tfts->setDigit(SECONDS_ONES, digitToName[5], TFTs::yes);
             } else if (getTimeOrDate().value == SLIDE_SHOW) {
                 if (strcmp(TFTs::INVALID_DIGIT, tfts->getDigitName(SECONDS_ONES)) == 0) {
                     tfts->setDigit(SECONDS_ONES, digitToName[0], TFTs::yes);

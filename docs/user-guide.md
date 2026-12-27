@@ -68,6 +68,8 @@ There's no Save button. A change takes effect on the clock straight away, and th
 
 * **Display** chooses what the clock shows: the **Time**, the **Date**, the **Weather** forecast or a **Slide Show** of pictures. The clock's mode button does the same.
 * **Cycle Time, Date, Weather** shows each of the time, the date and the weather for this many seconds, then moves on to the next. 0 turns it off. The weather is skipped if there's no OpenWeatherMap API key. A slide show isn't part of the cycle, and gives way to the time.
+* **Auto-switch** takes turns between the displays, with a time in seconds for each of **Time**, **Date**, **Weather** and **Slide Show**. 0 skips one, and the weather is also skipped if there's no OpenWeatherMap API key. If you choose one that's skipped, it's shown for a minute. While Auto-switch is on, it's used instead of Cycle Time, Date, Weather.
+* **Pictures** is shown when Display is Slide Show. **Random** changes a random display to a random picture every 10 seconds. **Fixed** keeps pictures 0 to 5 on the displays, in order from the left, such as for one scene across all six.
 * **Number of Digits**, **12/24 Hour** and **Leading Zero** are shown when Display is Time:
   * **Six** shows hours, minutes and seconds.
   * **Four AM/PM** shows hours and minutes, a flashing colon, and AM or PM on the last display in 12-hour time.
