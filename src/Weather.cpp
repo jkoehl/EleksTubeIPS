@@ -4,6 +4,7 @@
 #include "weather.h"
 #include "ColorConversion.h"
 #include "IPSClock.h"
+#include "TubeLights.h"
 
 #include <math.h>
 
@@ -149,6 +150,7 @@ void Weather::drawDisplay(int index, int display, bool showDay) {
         sprite.drawString(txt, sprite.width()/2, sprite.height()-4);
     }
 
+    tubeLights.showing(indexToScreen[display], (const uint16_t*)StaticSprite::output_buffer);
     sprite.pushSprite(0, 0);
 }
 

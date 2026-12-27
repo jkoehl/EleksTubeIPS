@@ -1,5 +1,6 @@
 #include "Backlights.h"
 #include "ScenePlayer.h"
+#include "TubeLights.h"
 #include <math.h>
 
 boolean Backlights::backlightState = false;
@@ -71,6 +72,11 @@ void Backlights::loop() {
   }
     else if (current_pattern == aurora) {
     auroraPattern();
+  }
+  else if (current_pattern == match) {
+    // With only the ones behind the tubes, they're in the order of the digits' numbers, see Backlights.h
+    tubeLights.get(sceneColors, pixels->PixelCount() <= 6);
+    sceneLights(sceneColors);
   }
 }
 
@@ -187,4 +193,4 @@ void Backlights::setPixelColor(uint8_t digit, uint8_t hue, uint8_t sat, uint8_t 
 }
 
 const String Backlights::patterns_str[Backlights::num_patterns] = 
-  { "Dark", "Constant", "Rainbow", "Pulse", "Breath", "Aurora" };
+  { "Dark", "Constant", "Rainbow", "Pulse", "Breath", "Aurora", "Match Tubes" };

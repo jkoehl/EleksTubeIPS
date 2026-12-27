@@ -54,6 +54,10 @@ PSRAM, six 135x240 displays) in a tiki bar. The fork adds fixed slide show pictu
   The "Next Show" notice and the countdown are captions that `TFTs::showDigit()` draws over the AM/PM picture.
 - Anything that reads a scene's files has to call `ScenePlayer::borrow()` first, so they aren't deleted meanwhile.
 
+- **Match Tubes** (`src/TubeLights.cpp`) studies a clock face when it changes, one picture each time round the clock task.
+  `src/PictureColor.h` picks the colors and doesn't need the clock. It mustn't be tuned for any one clock face: the owner
+  wants it to work with all of them, so try changes on everything in `more_faces` and `data/ips/faces`.
+
 Decisions:
 
 - At most two GIFs at once, and stills change 80 ms apart, because that's what the clock can draw in time.
@@ -76,6 +80,9 @@ lowest `stack` and `heap` seen. About 225 ms for `slowest` is normal, as a scene
   seconds of when it should, with 3.1 KB of stack and 104 KB of heap. The
   owner has seen "Next Show" follow a change to the set times.
 - The clock was flashed once more before the push, so it has the same firmware as this branch.
+- Match Tubes was flashed on 2026-12-27, and the owner turned it on. After 16 minutes and a show there were no errors,
+  with 3.0 KB of stack and 108 KB of heap. The colors were checked on a computer for every clock face in the repo, but
+  nobody has reported how they look on the real LEDs. Clocks with six LEDs are untested.
 - Scene lights were flashed on 2026-12-27 and both scenes play with them, but nobody has reported how they look yet.
 - Measured over four plays soon after that flash, with no errors: at least 3.1 KB of the clock task's stack spare (it now
   has 6144 bytes; 5000 left 1.1 KB) and 105 KB of heap, steady over the last three. `slowest` was 220 to 226 ms. `late`

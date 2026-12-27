@@ -35,7 +35,7 @@ IRAMPtrArray<const char*> MQTTBroker::displayStates {
 
 // Select options, indexed by the config item's value. "" is a value that can't be selected.
 // Values match Backlights::patterns. 'Test' isn't offered by the web UI either.
-static const char *const ledPatterns[] = { "Dark", "", "Constant", "Rainbow", "Pulse", "Breath", "Aurora", 0 };
+static const char *const ledPatterns[] = { "Dark", "", "Constant", "Rainbow", "Pulse", "Breath", "Aurora", "Match Tubes", 0 };
 // Values match IPSClock::Dimming
 static const char *const offHoursModes[] = { "Blank", "Dim", "Matrix", 0 };
 // Values match IPSClock::Display

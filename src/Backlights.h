@@ -26,7 +26,7 @@ public:
   Backlights()
     {}
 
-  enum patterns { dark, test, constant, rainbow, pulse, breath, aurora, num_patterns };
+  enum patterns { dark, test, constant, rainbow, pulse, breath, aurora, match, num_patterns };
   const static String patterns_str[num_patterns];
 
   static ByteConfigItem& getLEDPattern() { static ByteConfigItem led_pattern("led_pattern", 3); return led_pattern; }

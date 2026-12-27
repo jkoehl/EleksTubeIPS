@@ -9,9 +9,11 @@ build="c++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-re
 $build play_scene.cpp -o "$t/play" & play=$!
 $build lights.cpp -o "$t/lights" & lights=$!
 $build times.cpp -o "$t/times" & times=$!
+$build colors.cpp -o "$t/colors" & colors=$!
 python3 ../send_scene.py --pack-only "$t/packed" "$@"
-wait $play; wait $lights; wait $times
+wait $play; wait $lights; wait $times; wait $colors
 "$t/times"
+"$t/colors"
 # All at once, as they don't depend on each other
 jobs=
 node lights.mjs "$t/lights" & jobs="$jobs $!"

@@ -1,5 +1,6 @@
 #include "TFTs.h"
 #include "IPSClock.h"
+#include "TubeLights.h"
 #include <WiFi.h>
 #include "matrix-code-14.h"
 #include <byteswap.h>
@@ -737,6 +738,25 @@ void TFTs::setDigit(uint8_t digit, const char *name, show_t show) {
   }
 }
 
+bool TFTs::readFacePicture(const char *name) {
+  char filename[40];
+  snprintf(filename, sizeof(filename), "/ips/cache/%s.bmp", name);
+
+  claim();
+  uint8_t wasDimming = dimming;
+  image_justification_t wasJustification = imageJustification;
+  uint16_t wasWidth = boxWidth, wasHeight = boxHeight;
+  dimming = 255;
+  imageJustification = MIDDLE_CENTER;
+  setBox(width(), height());
+  bool read = LoadImageIntoBuffer(filename);
+  setBox(wasWidth, wasHeight);
+  imageJustification = wasJustification;
+  dimming = wasDimming;
+  release();
+  return read;
+}
+
 void TFTs::setCaption(uint8_t digit, const char *text, bool notice, bool draw) {
   if (strcmp(caption, text) == 0) {
     return;
@@ -796,9 +816,15 @@ void TFTs::showDigit(uint8_t digit) {
     chip_select.setDigit(digit);
     fillScreen(TFT_BLACK);
     drawStatus(digit);
+    tubeLights.showing(digit, "");
   } else {
     unsigned long start = millis();
     TFT_eSprite& sprite = drawImage(digit);
+    if (showDigits == IPSClock::WEATHER || showDigits == IPSClock::SLIDE_SHOW) {
+      tubeLights.showing(digit, (const uint16_t*)StaticSprite::output_buffer);
+    } else {
+      tubeLights.showing(digit, icons[digit]);
+    }
     if (*caption != 0 && digit == captionDigit) {
       drawCaption(sprite);
     }

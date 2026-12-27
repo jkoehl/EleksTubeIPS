@@ -76,6 +76,9 @@ public:
   // right away if it's changed, unless draw is false because something else is about to be.
   void setCaption(uint8_t digit, const char *text, bool notice = false, bool draw = true);
 
+  // Reads one of the clock face's pictures into the sprite, at full brightness, without showing it
+  bool readFacePicture(const char *name);
+
   void showAllDigits() { for (uint8_t digit=0; digit < NUM_DIGITS; digit++) showDigit(digit); }
   void showDigit(uint8_t digit);
   TFT_eSprite& drawImage(uint8_t digit);

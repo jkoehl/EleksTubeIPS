@@ -101,9 +101,10 @@ The LEDs light the displays from below.
   * **Rainbow** moves every color across the LEDs.
   * **Pulse** and **Breath** fade one color up and down, Breath more smoothly.
   * **Aurora** is like Rainbow, with a choice of how different neighboring LEDs' colors are.
+  * **Match Tubes** lights each tube in the main color of what's on it, and fades when that changes. It works out the colors from the pictures, so it works with any clock face, weather icons or slide show. What all of a clock face's digits share, such as a frame, counts for less, and black and white ones are lit warm white.
 * **Speed**, from 1 to 20, is for every pattern except Dark and Constant.
 * **Colors Per Led**, from 1 to 10, is for Aurora. Higher numbers make neighboring LEDs' colors more different.
-* **Hue**, **Saturation** and **Brightness** set the color, or use the color picker below them. Rainbow and Aurora use every hue, so they don't show Hue.
+* **Hue**, **Saturation** and **Brightness** set the color, or use the color picker below them. Rainbow and Aurora use every hue, so they don't show Hue. Match Tubes only shows Brightness.
 
 A scene can have its own lights, which replace the pattern while it plays. Brightness still applies to them, and Dark keeps the LEDs off.
 

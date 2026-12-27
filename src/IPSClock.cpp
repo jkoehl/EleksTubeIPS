@@ -1,5 +1,6 @@
 #include "TFTs.h"
 #include "IPSClock.h"
+#include "TubeLights.h"
 
 extern void broadcastUpdate(const BaseConfigItem& item);
 extern void broadcastFSChange();
@@ -113,6 +114,7 @@ void IPSClock::checkIconPack() {
         broadcastUpdate(getClockFace());
         broadcastFSChange();
         oldClockFace = getClockFace();
+        tubeLights.faceChanged();
         tfts->claim();
         tfts->invalidateAllDigits();
         tfts->release();

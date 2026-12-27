@@ -46,6 +46,8 @@
 #include "TLSArena.h"
 #include "ScenePlayer.h"
 #include "SceneTimes.h"
+#include "TubeLights.h"
+#include "ColorConversion.h"
 #include "WiFiWatchdog.h"
 
 //#define DEBUG(...) { Serial.println(__VA_ARGS__); }
@@ -819,6 +821,7 @@ void runMatrixAnimation() {
 	tfts->setShowDigits(IPSClock::getTimeOrDate());
 	tfts->setDimming(ipsClock->getBrightness());
 	tfts->animateRain();
+	tubeLights.showing(hsv2rgb565(DigitalRainAnimation::getMatrixHue().value, DigitalRainAnimation::getMatrixSaturation().value, 255));
 	tfts->invalidateAllDigits();
 	weather->redraw();	// So the rain doesn't stay on the weather when it stops
 }
@@ -1072,6 +1075,12 @@ void updateDisplays() {
 					}
 				}
 				break;
+		}
+
+		// Scenes keep what they're playing in the display buffer
+		if (!scenePlayer.playing() && tubeLights.loop()) {
+			tfts->invalidateAllDigits();
+			weather->redraw();
 		}
 	}
 }
