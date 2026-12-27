@@ -102,30 +102,32 @@ def who(e, f):
     E = {**REST, **e}; g = f(); E = dict(REST)
     return f'<g transform="translate({e["dx"]:.1f},{e["dy"]:.1f}) rotate({e["rot"]:.2f},540,1500)">{g}</g>'
 
-# ---- The octopus's moods: its usual grin, flat, and laughing, which has two poses to bounce between
-MOOD = 'grin'
+# ---- The octopus's moods: its usual grin, flat, asleep, or laughing
+MOOD, HA = 'grin', 0      # HA is how far up it is in a laugh, 0 to 1
 GRIN = 'M4640 1290Q5290 1560 5940 1560Q6590 1560 7240 1290Q6900 1790 5940 1800Q4980 1790 4640 1290z'
-LAUGH = {'laugh-a': ('M4600 1190Q5290 1330 5940 1330Q6590 1330 7280 1190Q7240 1860 5940 1880Q4640 1860 4600 1190z', 1190, 140, -45),
-         'laugh-b': ('M4680 1270Q5290 1420 5940 1420Q6590 1420 7200 1270Q7080 1760 5940 1780Q4800 1760 4680 1270z', 1270, 150, 15)}
 _head = head
 def head():
     g = _head()
     if MOOD == 'grin': return g
     end = f'<path d="{GRIN}" fill="none" {K}/>'
     i, j = g.index(f'<path d="{GRIN}"'), g.index(end)+len(end)
-    if MOOD == 'flat':
+    if MOOD in ('flat', 'asleep'):
         jaw = '<path d="M4790 1400Q5100 1375 5400 1395T5940 1395T6480 1395T7090 1400" fill="none" stroke="#160a08" stroke-width="44" stroke-linecap="round"/><path d="M4900 1500Q5150 1530 5400 1515M6980 1500Q6730 1530 6480 1515" fill="none" stroke="#3a1070" stroke-opacity=".5" stroke-width="26" stroke-linecap="round"/>'
         return g[:i]+jaw+g[j:]
-    m, top, sag, dy = LAUGH[MOOD]
+    v = lambda lo, hi: lo+(hi-lo)*HA
+    top, sag, low, x, u, dy = v(1270, 1190), v(150, 140), v(1780, 1880), v(4680, 4600), v(4800, 4640), v(15, -45)
+    m = f'M{x:.0f} {top:.0f}Q5290 {top+sag:.0f} 5940 {top+sag:.0f}Q6590 {top+sag:.0f} {2*CX-x:.0f} {top:.0f}Q{2*CX-u:.0f} {low-20:.0f} 5940 {low:.0f}Q{u:.0f} {low-20:.0f} {x:.0f} {top:.0f}z'
     teeth = ''.join(f'<path d="M{x} {top+sag*(1-((5940-x-75)/1300)**2)-26:.0f}h150l-75 165z" fill="#fff" stroke="#160a08" stroke-width="12" stroke-linejoin="round"/>' for x in range(4760, 7100, 172))
     jaw = f'<path d="{m}" fill="#4a0a2a" {K}/><clipPath id="mm"><path d="{m}"/></clipPath><g clip-path="url(#mm)"><ellipse cx="4990" cy="1680" rx="330" ry="190" fill="#ff5d9a"/><ellipse cx="6890" cy="1680" rx="330" ry="190" fill="#ff5d9a"/>{teeth}</g><path d="{m}" fill="none" {K}/>'
     return f'<g transform="translate(0,{dy})">{g[:i]+jaw+g[j:]}</g>'
 def MOODY(g, i):
+    if MOOD == 'asleep':
+        return '<ellipse cx="4960" cy="880" rx="312" ry="322" fill="#3d1080"/><circle cx="4960" cy="880" r="275" fill="#7a2cc8" '+K+'/><path d="M4722 925Q4960 1085 5198 925" fill="none" stroke="#160a08" stroke-width="44" stroke-linecap="round"/><path d="M4770 1005l-44 52M4872 1048l-22 62M5048 1048l22 62M5150 1005l44 52" stroke="#160a08" stroke-width="24" stroke-linecap="round"/><path d="M4690 545Q4960 500 5240 555" fill="none" stroke="#160a08" stroke-width="54" stroke-linecap="round"/>'
     if MOOD == 'flat':       # Heavy, level lids and brows
-        a = g.index('<path d="M4640 800')
-        return g[:a]+f'<clipPath id="fl{i}"><circle cx="4960" cy="880" r="275"/></clipPath><rect x="4600" y="560" width="720" height="265" clip-path="url(#fl{i})" fill="#7a2cc8"/><path d="M4694 825H5226" stroke="#160a08" stroke-width="26" stroke-linecap="round"/><path d="M4690 525Q4960 490 5240 535" fill="none" stroke="#160a08" stroke-width="54" stroke-linecap="round"/>'
+        a = g.index('<path d="M4640 800'); y = 825+290*SHUT; w = math.sqrt(max(0, 275**2-(y-880)**2))
+        return g[:a]+f'<clipPath id="fl{i}"><circle cx="4960" cy="880" r="275"/></clipPath><rect x="4600" y="560" width="720" height="{y-560:.0f}" clip-path="url(#fl{i})" fill="#7a2cc8"/><path d="M{4960-w:.0f} {y:.0f}H{4960+w:.0f}" stroke="#160a08" stroke-width="26" stroke-linecap="round"/><path d="M4690 525Q4960 490 5240 535" fill="none" stroke="#160a08" stroke-width="54" stroke-linecap="round"/>'
     # Squeezed shut, with a tear
-    up = 30 if MOOD == 'laugh-a' else 0
+    up = round(30*HA)
     return f'<path d="M4700 {930-up}Q4960 {600-up} 5230 {930-up}" fill="none" stroke="#160a08" stroke-width="58" stroke-linecap="round"/><path d="M4750 1010Q4960 930 5180 1010" fill="none" stroke="#3a1070" stroke-opacity=".5" stroke-width="26" stroke-linecap="round"/><path d="M4660 {600-up}Q4900 {470-up} 5200 {585-up}" fill="none" stroke="#160a08" stroke-width="54" stroke-linecap="round"/><path d="M4640 {960+up}q-62 92 0 116q62-24 0-116z" fill="#9fe8ff" stroke="#160a08" stroke-width="13"/>'
 
 # ---- The octopus's eyes. look runs from -1, at the left, to 1. None is the album's own, straight ahead
@@ -133,7 +135,7 @@ LOOK, SHUT = None, 0
 def EYE(g, mirrored):
     if MOOD != 'grin': g = MOODY(g, mirrored)
     x = 0 if LOOK is None else (LOOK*(-1 if mirrored else 1)*92-50); i = f'ey{mirrored}'
-    lid = f'<rect x="4600" y="560" width="720" height="{45+560*SHUT:.0f}" fill="#7a2cc8"/><path d="M4600 {605+560*SHUT:.0f}Q4960 {605+560*SHUT+70:.0f} 5320 {605+560*SHUT:.0f}V560H4600z" fill="#7a2cc8" stroke="#160a08" stroke-width="22"/>' if SHUT else ''
+    lid = f'<rect x="4600" y="560" width="720" height="{45+560*SHUT:.0f}" fill="#7a2cc8"/><path d="M4600 {605+560*SHUT:.0f}Q4960 {605+560*SHUT+70:.0f} 5320 {605+560*SHUT:.0f}V560H4600z" fill="#7a2cc8" stroke="#160a08" stroke-width="22"/>' if SHUT and MOOD == 'grin' else ''
     return g.replace('@IRIS@', f'<clipPath id="{i}"><circle cx="4960" cy="880" r="268"/></clipPath><g clip-path="url(#{i})"><g transform="translate({x:.0f},0)">').replace('@LID@', f'</g>{lid}</g>')
 
 _w = open('fam.py').read(); _w = _w[_w.index('def world():'):_w.index('w=world()')]
@@ -144,10 +146,10 @@ for a, b in (("{armBback()}{mir(armBback())}{A2()}{mir(A2())}{at(0,p_jack())}{at
     assert _w.count(a) == 1, a
     _w = _w.replace(a, b)
 exec(_w)
-def picture(panel, pose=None, look=-1, shut=0, beside=None, mood='grin'):
+def picture(panel, pose=None, look=-1, shut=0, beside=None, mood='grin', ha=0):
     # beside is the pose of whoever is on the outer tube next to this one, at the same moment
-    global LOOK, SHUT, MOOD
-    LOOK, SHUT, MOOD = look, shut, mood
+    global LOOK, SHUT, MOOD, HA
+    LOOK, SHUT, MOOD, HA = look, shut, mood, ha
     e = {k: dict(REST) for k in range(6)}
     if pose: e[panel].update(pose)
     if beside: e[{1: 0, 4: 5}[panel]].update(beside)
@@ -200,14 +202,30 @@ NE = 10
 def eyes_at(i):
     lids = [0, 0, 0, .45, 1, 1, .5, 0, 0, 0, 0]; k = int(i)
     return key(i, (1,-1), (3,-.55), (5,.55), (7,1)), lids[k]+(lids[k+1]-lids[k])*(i-k)
-def glance(panel, back):
-    # On its way back to the kids it loses its grin, behind the blink
-    def f(i): look, shut = eyes_at(i); return picture(panel, look=-look if back else look, shut=shut, mood='flat' if back and i >= 4.5 else 'grin')
+def glance(panel):
+    def f(i): look, shut = eyes_at(i); return picture(panel, look=look, shut=shut)
     return f
+def wake(panel):
+    # Lids up, nearly asleep again, a blink, and then it sees the kids
+    def f(i):
+        if i < 1 or 6 <= i < 7: return picture(panel, mood='asleep')
+        if i >= 10: return picture(panel)
+        return picture(panel, mood='flat', look=key(i, (7,0), (9,-1)), shut=key(i, (1,.85), (3,.35), (4,.35), (6,.9)) if i < 6 else key(i, (7,.6), (8,0)))
+    return f
+def doze(panel):
+    # Pleased with itself, then its lids get heavy
+    def f(i):
+        if i < 4: return picture(panel, look=1)
+        if i >= 10: return picture(panel, mood='asleep')
+        return picture(panel, mood='flat', look=key(i, (4,1), (8,0)), shut=key(i, (4,.1), (6,.6), (7,.3), (10,1)))
+    return f
+NW, ND = 14, 12
 PIECES = {'kid-1': (N, lambda i: picture(0, kid1(i))), 'kid-2': (N, lambda i: picture(1, kid2(i), beside=kid1(i))), 'parent-1': (N, lambda i: picture(4, adult1(i), beside=adult2(i))), 'parent-2': (N, lambda i: picture(5, adult2(i))),
-          'eye-left-to-right': (NE, glance(2, 0)), 'eye-right-to-right': (NE, glance(3, 0)), 'eye-left-to-left': (NE, glance(2, 1)), 'eye-right-to-left': (NE, glance(3, 1))}
-STILLS = {'octopus-left': lambda: picture(2), 'octopus-right': lambda: picture(3), 'parent-1': lambda: picture(4), 'parent-2': lambda: picture(5)}
-STILLS.update({f'octopus-{m}-{w}': (lambda m=m, k=k: picture(k, mood=m)) for m in ('flat', 'laugh-a', 'laugh-b') for w, k in (('left', 2), ('right', 3))})
+          'eye-left-to-right': (NE, glance(2)), 'eye-right-to-right': (NE, glance(3)),
+          'wake-left': (NW, wake(2)), 'wake-right': (NW, wake(3)), 'doze-left': (ND, doze(2)), 'doze-right': (ND, doze(3))}
+# One ha: up in a snap, then down. It has its own frame rate, so it's the same with --full. See the README.
+LAUGHS = {f'laugh-{w}': (3, lambda i, k=k: picture(k, mood='laugh', ha=(1, .45, 0)[i])) for w, k in (('left', 2), ('right', 3))}
+STILLS = {'octopus-asleep-left': lambda: picture(2, mood='asleep'), 'octopus-asleep-right': lambda: picture(3, mood='asleep'), 'parent-1': lambda: picture(4), 'parent-2': lambda: picture(5)}
 ALBUM = {f'album-{k+1}': (lambda k=k: picture(k, look=None)) for k in range(6)}     # Only for --album, to check against fam.py's pictures
 
 async def shoot(jobs):
@@ -227,7 +245,9 @@ if __name__ == '__main__':
     jobs = []
     for n, (count, f) in PIECES.items():
         if want and n not in want: continue
-        for i in (range(0, count*rate, 4 if count > NE else 1) if test else range(count*rate)): jobs.append((f'{out}/{n}/{i:03d}.png', lambda f=f, i=i: f(i/rate)))
+        for i in (range(0, count*rate, 4 if count > ND+2 else 1) if test else range(count*rate)): jobs.append((f'{out}/{n}/{i:03d}.png', lambda f=f, i=i: f(i/rate)))
+    for n, (count, f) in LAUGHS.items():
+        if not want or n in want: jobs += [(f'{out}-laughs/{n}/{i:03d}.png', lambda f=f, i=i: f(i)) for i in range(count)]
     if not want or 'stills' in want: jobs += [(f'{out}/stills/{n}.png', f) for n, f in STILLS.items()]
     if album: jobs += [(f'{out}/album/{n}.png', f) for n, f in ALBUM.items()]
     asyncio.run(shoot(jobs))

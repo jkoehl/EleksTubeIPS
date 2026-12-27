@@ -1,138 +1,75 @@
 # Drawn by source/scene_octopus.py
 name Octopus family
-length 23.4
+length 28.4
 
-# The octopus isn't impressed. The kids' GIFs are only started to show their first frame.
+# The octopus is asleep. The kids' GIFs are only started to show their first frame.
 0     tube 1  play kid-1.gif once
 0     tube 2  play kid-2.gif once
-0     tube 3  show octopus-flat-left.png
-0     tube 4  show octopus-flat-right.png
+0     tube 3  show octopus-asleep-left.png
+0     tube 4  show octopus-asleep-right.png
 0     tube 5  show parent-1.png
 0     tube 6  show parent-2.png
 0.1   tube 1  freeze
 0.1   tube 2  freeze
 
-# Then it has an idea, and gives the kids a ride.
-1.6   tube 3  show octopus-left.png
-1.68  tube 4  show octopus-right.png
-2.4   tube 1  play kid-1.gif once
-2.4   tube 2  play kid-2.gif once
+# It wakes up, sees the kids, smiles, and gives them a ride.
+1.4   tube 3  play wake-left.gif once
+1.4   tube 4  play wake-right.gif once
+3.9   tube 1  play kid-1.gif once
+3.9   tube 2  play kid-2.gif once
 
-# It laughs in bursts. Both GIFs are busy, so these are stills.
-3.6   tube 3  show octopus-laugh-a-left.png
-3.68  tube 4  show octopus-laugh-a-right.png
-3.92  tube 3  show octopus-laugh-b-left.png
-4     tube 4  show octopus-laugh-b-right.png
-4.24  tube 3  show octopus-laugh-a-left.png
-4.32  tube 4  show octopus-laugh-a-right.png
-4.56  tube 3  show octopus-laugh-b-left.png
-4.64  tube 4  show octopus-laugh-b-right.png
-4.88  tube 3  show octopus-laugh-a-left.png
-4.96  tube 4  show octopus-laugh-a-right.png
-5.2   tube 3  show octopus-laugh-b-left.png
-5.28  tube 4  show octopus-laugh-b-right.png
-6     tube 3  show octopus-laugh-a-left.png
-6.08  tube 4  show octopus-laugh-a-right.png
-6.32  tube 3  show octopus-laugh-b-left.png
-6.4   tube 4  show octopus-laugh-b-right.png
-6.64  tube 3  show octopus-laugh-a-left.png
-6.72  tube 4  show octopus-laugh-a-right.png
-6.96  tube 3  show octopus-laugh-b-left.png
-7.04  tube 4  show octopus-laugh-b-right.png
-7.28  tube 3  show octopus-laugh-a-left.png
-7.36  tube 4  show octopus-laugh-a-right.png
-7.6   tube 3  show octopus-laugh-b-left.png
-7.68  tube 4  show octopus-laugh-b-right.png
-8.2   tube 3  show octopus-laugh-a-left.png
-8.28  tube 4  show octopus-laugh-a-right.png
-8.52  tube 3  show octopus-laugh-b-left.png
-8.6   tube 4  show octopus-laugh-b-right.png
-9.1   tube 3  show octopus-left.png
-9.18  tube 4  show octopus-right.png
+# It laughs once the ride's GIFs are done, five times 0.36 seconds. Both halves are GIFs, so they stay together.
+11.7  tube 3  play laugh-left.gif loop
+11.7  tube 4  play laugh-right.gif loop
 
-# It blinks, and looks over at the parents...
-10.6  tube 3  play eye-left-to-right.gif once
-10.6  tube 4  play eye-right-to-right.gif once
+# Then it smiles, blinks, and looks over at the parents...
+13.5  tube 3  play eye-left-to-right.gif once
+13.5  tube 4  play eye-right-to-right.gif once
 
-# ...who get theirs.
-12.6  tube 5  play parent-1.gif once
-12.6  tube 6  play parent-2.gif once
-13.8  tube 3  show octopus-laugh-a-left.png
-13.88 tube 4  show octopus-laugh-a-right.png
-14.12 tube 3  show octopus-laugh-b-left.png
-14.2  tube 4  show octopus-laugh-b-right.png
-14.44 tube 3  show octopus-laugh-a-left.png
-14.52 tube 4  show octopus-laugh-a-right.png
-14.76 tube 3  show octopus-laugh-b-left.png
-14.84 tube 4  show octopus-laugh-b-right.png
-15.08 tube 3  show octopus-laugh-a-left.png
-15.16 tube 4  show octopus-laugh-a-right.png
-15.4  tube 3  show octopus-laugh-b-left.png
-15.48 tube 4  show octopus-laugh-b-right.png
-16.2  tube 3  show octopus-laugh-a-left.png
-16.28 tube 4  show octopus-laugh-a-right.png
-16.52 tube 3  show octopus-laugh-b-left.png
-16.6  tube 4  show octopus-laugh-b-right.png
-16.84 tube 3  show octopus-laugh-a-left.png
-16.92 tube 4  show octopus-laugh-a-right.png
-17.16 tube 3  show octopus-laugh-b-left.png
-17.24 tube 4  show octopus-laugh-b-right.png
-17.48 tube 3  show octopus-laugh-a-left.png
-17.56 tube 4  show octopus-laugh-a-right.png
-17.8  tube 3  show octopus-laugh-b-left.png
-17.88 tube 4  show octopus-laugh-b-right.png
-18.4  tube 3  show octopus-laugh-a-left.png
-18.48 tube 4  show octopus-laugh-a-right.png
-18.72 tube 3  show octopus-laugh-b-left.png
-18.8  tube 4  show octopus-laugh-b-right.png
-19.2  tube 3  show octopus-laugh-a-left.png
-19.28 tube 4  show octopus-laugh-a-right.png
-19.52 tube 3  show octopus-laugh-b-left.png
-19.6  tube 4  show octopus-laugh-b-right.png
+# ...who get theirs, and it laughs again.
+15.5  tube 5  play parent-1.gif once
+15.5  tube 6  play parent-2.gif once
+23.3  tube 3  play laugh-left.gif loop
+23.3  tube 4  play laugh-right.gif loop
 
-# The first frame of the next look is a grin, so it stops there for a moment.
-20.36 tube 3  play eye-left-to-left.gif once
-20.36 tube 4  play eye-right-to-left.gif once
-20.5  tube 3  freeze
-20.5  tube 4  freeze
+# One last smile, and it dozes off, ready to start again.
+25.1  tube 3  play doze-left.gif once
+25.1  tube 4  play doze-right.gif once
 
-# Then back to the kids, losing interest behind the blink, and round again.
-20.8  tube 3  play eye-left-to-left.gif once
-20.8  tube 4  play eye-right-to-left.gif once
-
-# The octopus glows purple, dimly until it has its idea, and everyone else is in a pink sunset until it grabs them.
+# The octopus glows purple, breathing slowly while it sleeps, and everyone else is in a pink sunset until it grabs them.
 0      lights all    ff3070 30%
-0      lights 3-4    9020ff 30%
-1.6    lights 3-4    9020ff 70% fade 0.5
-3.6    lights 3-4    d040ff 90% fade 0.3 flicker
-9.1    lights 3-4    9020ff 60% fade 0.5
+0      lights 3-4    9020ff 30% pulse
+1.4    lights 3-4    9020ff 40% fade 1.2
+3      lights 3-4    9020ff 85% fade 0.3
+4.4    lights 3-4    9020ff 65% fade 0.6
+11.7   lights 3-4    d040ff 95% fade 0.2 flicker
+13.5   lights 3-4    9020ff 65% fade 0.3
 
 # Tube 1 turns blue each time he's dropped in the water, and tube 2 swings in the sun.
-2.9    lights 1-2    d020ff 85% fade 0.6
-3.9    lights 2      ffb020 90% fade 0.6 pulse
-4      lights 1      ff3090 80% fade 0.5
-4.8    lights 1      10b0ff 100% fade 0.3
-5.9    lights 1      ff3090 80% fade 0.5
-7      lights 1      10b0ff 100% fade 0.3
-7.9    lights 1      ff3090 80% fade 0.5
-9.2    lights 1-2    ff3070 30% fade 0.9
+4.4    lights 1-2    d020ff 85% fade 0.6
+5.4    lights 2      ffb020 90% fade 0.6 pulse
+5.5    lights 1      ff3090 80% fade 0.5
+6.3    lights 1      10b0ff 100% fade 0.3
+7.4    lights 1      ff3090 80% fade 0.5
+8.5    lights 1      10b0ff 100% fade 0.3
+9.4    lights 1      ff3090 80% fade 0.5
+10.7   lights 1-2    ff3070 30% fade 0.9
 
 # The octopus's light blinks with it, then creeps over to the parents.
-11.08  lights 3-4    9020ff 8% fade 0.16
-11.4   lights 3-4    9020ff 60% fade 0.3
-12     lights 5-6    9020ff 60% fade 0.6
+13.98  lights 3-4    9020ff 8% fade 0.16
+14.3   lights 3-4    9020ff 65% fade 0.3
+14.9   lights 5-6    9020ff 60% fade 0.6
 
 # Tube 5 is tipped about, tube 6 is shaken like a cocktail, and both get dunked.
-13.1   lights 5-6    d020ff 85% fade 0.5
-13.8   lights 3-4    d040ff 90% fade 0.3 flicker
-13.9   lights 6      ff6010 100% fade 0.3 flicker
-14.4   lights 5      00d0a0 85% fade 0.6 pulse
-16     lights 6      ffa020 85% fade 0.5
-17.4   lights 5-6    10b0ff 100% fade 0.3
-18.4   lights 5-6    ff3090 80% fade 0.5
-19.4   lights 5-6    ff3070 30% fade 0.9
-20.2   lights 3-4    9020ff 60% fade 0.4
+16     lights 5-6    d020ff 85% fade 0.5
+16.8   lights 6      ff6010 100% fade 0.3 flicker
+17.3   lights 5      00d0a0 85% fade 0.6 pulse
+18.9   lights 6      ffa020 85% fade 0.5
+20.3   lights 5-6    10b0ff 100% fade 0.3
+21.3   lights 5-6    ff3090 80% fade 0.5
+22.3   lights 5-6    ff3070 30% fade 0.9
+23.3   lights 3-4    d040ff 95% fade 0.2 flicker
+25.1   lights 3-4    9020ff 65% fade 0.3
 
-# It blinks again on its way back to the kids, and its light goes dim with its mood.
-21.28  lights 3-4    9020ff 8% fade 0.16
-21.6   lights 3-4    9020ff 30% fade 0.3
+# Its light goes down with its eyelids.
+25.9   lights 3-4    9020ff 30% fade 0.9 pulse
