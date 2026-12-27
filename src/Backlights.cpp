@@ -1,4 +1,5 @@
 #include "Backlights.h"
+#include "ScenePlayer.h"
 #include <math.h>
 
 boolean Backlights::backlightState = false;
@@ -34,6 +35,7 @@ void Backlights::begin() {
 void Backlights::loop() {
   //   enum patterns { dark, constant, rainbow, pulse, breath, num_patterns };
   uint8_t current_pattern = getLEDPattern();
+  uint8_t sceneColors[SceneLights::ZONES][3];
 
   if (backlightState) {
     if (pixels->PixelCount() > 6) {
@@ -46,6 +48,9 @@ void Backlights::loop() {
   } else if (off || current_pattern == dark) {
     clear();
     show();
+  }
+  else if (scenePlayer.getLights(sceneColors)) {
+    sceneLights(sceneColors);
   }
   else if (current_pattern == constant) {
     uint16_t val = getLEDValue();
@@ -67,6 +72,38 @@ void Backlights::loop() {
     else if (current_pattern == aurora) {
     auroraPattern();
   }
+}
+
+// At most about 1 A, at the usual 20 mA for each of an LED's three colors. White on all 34 would be 2 A.
+static const uint32_t SCENE_MOST = 1000 * 255 / 20;
+
+void Backlights::sceneLights(const uint8_t colors[][3]) {
+  uint32_t level = getLEDValue().value * brightness;    // Up to 255 * 255
+  uint32_t total = 0;
+  int count = pixels->PixelCount();
+
+  for (int led = 0; led < count; led++) {
+    uint8_t zone, part, rgb[3];
+    SceneLights::locate(led, count, zone, part);
+    for (int c = 0; c < 3; c++) {
+      uint32_t value = colors[zone][c];
+      if (part > 0) {
+        value = (value * (256 - part) + colors[zone + 1][c] * part) / 256;
+      }
+      rgb[c] = value * level / (255 * 255);
+    }
+    RgbColor color = colorGamma.Correct(RgbColor(rgb[0], rgb[1], rgb[2]));
+    total += color.R + color.G + color.B;
+    pixels->SetPixelColor(led, color);
+  }
+
+  if (total > SCENE_MOST) {
+    for (int led = 0; led < count; led++) {
+      RgbColor color = pixels->GetPixelColor(led);
+      pixels->SetPixelColor(led, RgbColor(color.R * SCENE_MOST / total, color.G * SCENE_MOST / total, color.B * SCENE_MOST / total));
+    }
+  }
+  show();
 }
 
 void Backlights::pulsePattern() {

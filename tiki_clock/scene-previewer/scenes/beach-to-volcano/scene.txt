@@ -49,3 +49,15 @@ length 33.5
 32.3   tube 3  show octopus-day.png
 32.3   tube 2  show hippo-day.png
 32.3   tube 1  show beach-day.png
+
+# The lights go from sunshine to dusk to night, then the lava's glow spreads left from the volcano.
+0      lights all    ffc060 70%
+13.9   lights all    ff5018 45% fade 1.5
+15.6   lights all    1828a0 25% fade 1.5
+17.28  lights 6      ff2000 100% fade 0.3 flicker
+18.2   lights 5      ff3000 85% fade 2 flicker
+21.28  lights 4      ff3000 45% fade 3 flicker
+23     lights 3      c02040 30% fade 4
+30     lights 4-6    ff3000 35% fade 1.2
+31.2   lights all    ff7030 45% fade 1
+32.3   lights all    ffc060 70% fade 1.1

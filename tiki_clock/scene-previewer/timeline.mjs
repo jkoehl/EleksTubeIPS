@@ -1,13 +1,13 @@
 // Reads scene.txt and works out what every tube shows at any moment. No browser code in here, so the
 // rules can be tested alone and copied into the firmware later.
-export const TUBES = 6, WIDTH = 135, HEIGHT = 240, MAX_GIFS = 2;
+export const TUBES = 6, WIDTH = 135, HEIGHT = 240, MAX_GIFS = 2, MAX_LIGHTS = 64, ZONES = 12;
 export const FRAME_MS = 80;                 // One frame at 12.5 fps
 export const STILL_BYTES = 136 * 240 + 1078; // As an 8-bit BMP
 const SPI_HZ = 40e6;
 export const sendMs = area => area * 16 / SPI_HZ * 1000;
 
 export function parse(text) {
-  const scene = { name: '', length: 0, events: [], errors: [] };
+  const scene = { name: '', length: 0, events: [], lights: [], errors: [] };
   text.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.replace(/#.*/, '').trim();
     if (!line) return;
@@ -15,6 +15,18 @@ export function parse(text) {
     let m;
     if ((m = line.match(/^name\s+(.+)$/i))) { scene.name = m[1]; return; }
     if ((m = line.match(/^length\s+(\d+(?:\.\d+)?)$/i))) { scene.length = Math.round(m[1] * 1000); return; }
+    if ((m = line.match(/^(\d+(?:\.\d+)?)\s+lights\s+(.*)$/i))) {
+      const at = Math.round(m[1] * 1000);
+      m = m[2].toLowerCase().match(/^(all|tubes|under|[1-6](?:-[1-6])?)\s+([0-9a-f]{6})\s+(\d{1,3})%(?:\s+fade\s+(\d+(?:\.\d+)?))?(?:\s+(flicker|pulse))?$/);
+      if (!m) return bad('use "lights all ff8000 50%", then "fade 1.5", "flicker" or "pulse" if you like. Instead of all, it can be tubes, under, 3 or 3-5');
+      const zones = lightZones(m[1]), percent = +m[3], fade = Math.round((m[4] ?? 0) * 1000);
+      if (!zones.length) return bad(`"${m[1]}" is the wrong way round`);
+      if (percent > 100) return bad('the brightness is more than 100%');
+      if (fade > 60000) return bad('a fade can take up to 60 seconds');
+      const rgb = [0, 2, 4].map(c => parseInt(m[2].slice(c, c + 2), 16));
+      scene.lights.push({ at, zones, to: [...rgb.map(v => v * percent), m[5] === 'flicker' ? 100 : 0, m[5] === 'pulse' ? 100 : 0], fade, line: i + 1 });
+      return;
+    }
     m = line.match(/^(\d+(?:\.\d+)?)\s+tube\s+(\d+)\s+(\w+)(?:\s+(\S+))?(?:\s+(\w+))?$/i);
     if (!m) return bad(`can't read "${line}"`);
     const e = { at: Math.round(m[1] * 1000), tube: +m[2], action: m[3].toLowerCase(), file: m[4], mode: m[5]?.toLowerCase(), line: i + 1 };
@@ -26,9 +38,51 @@ export function parse(text) {
     scene.events.push(e);
   });
   if (!scene.length) scene.errors.push('Add a "length" line, in seconds');
-  for (const e of scene.events) if (scene.length && e.at >= scene.length) scene.errors.push(`Line ${e.line}: starts after the scene ends`);
+  for (const e of [...scene.events, ...scene.lights]) if (scene.length && e.at >= scene.length) scene.errors.push(`Line ${e.line}: starts after the scene ends`);
   scene.events.sort((a, b) => a.at - b.at || a.line - b.line);
+  scene.lights.sort((a, b) => a.at - b.at || a.line - b.line);
+  if (scene.lights.length > MAX_LIGHTS) scene.errors.push(`There are more than ${MAX_LIGHTS} "lights" lines`);
+  if (scene.lights.length && new Set(scene.lights.filter(e => e.at === 0).flatMap(e => e.zones)).size < ZONES) scene.errors.push('A scene with lights has to set all of them at time 0');
   return scene;
+}
+
+// Zones 0 to 5 are behind the tubes and 6 to 11 underneath, both from the left
+function lightZones(where) {
+  const six = [0, 1, 2, 3, 4, 5];
+  if (where === 'tubes') return six;
+  if (where === 'under') return six.map(z => z + 6);
+  const [from, to = from] = where === 'all' ? [1, 6] : where.split('-').map(Number);
+  const tubes = six.filter(z => z + 1 >= from && z + 1 <= to);
+  return [...tubes, ...tubes.map(z => z + 6)];
+}
+
+// The color of each zone. The same sums as src/SceneLights.h, in whole numbers so that they match exactly.
+export function lightsAt(lights, t) {
+  const zones = Array.from({ length: ZONES }, () => ({ start: 0, fade: 0, from: [0, 0, 0, 0, 0], to: [0, 0, 0, 0, 0] }));
+  const value = (z, c, ms) => ms - z.start >= z.fade ? z.to[c] : z.from[c] + Math.trunc((z.to[c] - z.from[c]) * (ms - z.start) / z.fade);
+  for (const e of lights) {
+    if (e.at > t) break;
+    for (const n of e.zones) zones[n] = { start: e.at, fade: e.fade, from: e.to.map((_, c) => value(zones[n], c, e.at)), to: e.to };
+  }
+  const ms = Math.floor(t);
+  let x = ms % 2000;
+  if (x > 1000) x = 2000 - x;
+  const wave = Math.floor(Math.floor(x * x / 1000) * (3000 - 2 * x) / 1000);
+  return zones.map((z, n) => {
+    const level = 1000 - Math.floor(value(z, 3, ms) * noise(n, ms) * 5 / 255) - Math.floor(value(z, 4, ms) * wave * 6 / 1000);
+    return [0, 1, 2].map(c => Math.floor(value(z, c, ms) * level / 100000));
+  });
+}
+
+function random(step, z) {
+  let x = (Math.imul(step, 374761393) + Math.imul(z, 668265263)) >>> 0;
+  x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0;
+  return (x ^ (x >>> 16)) & 255;
+}
+
+function noise(z, ms) {
+  const step = Math.floor(ms / 90), part = ms % 90;
+  return Math.floor((random(step, z) * (90 - part) + random(step + 1, z) * part) / 90);
 }
 
 export const files = scene => [...new Set(scene.events.filter(e => e.file).map(e => e.file))];

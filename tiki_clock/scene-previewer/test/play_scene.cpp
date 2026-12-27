@@ -1,5 +1,5 @@
 // Plays a packed scene with the clock's own code, calling it every 10 ms, and writes what all six displays show in
-// the middle of every 80 ms. Usage: play_scene FOLDER OUTPUT
+// the middle of every 80 ms, then the lights' colors. Usage: play_scene FOLDER OUTPUT
 #include "SceneEngine.h"
 #include <stdio.h>
 #include <memory>
@@ -27,6 +27,8 @@ struct Displays : SceneIO {
     row++;
   }
   void endDraw() override {}
+  SceneLights lights;
+  void changeLights(const LightChange &change) override { lights.apply(change, change.at); }
 };
 
 int main(int argc, char **argv) {
@@ -44,7 +46,11 @@ int main(int argc, char **argv) {
   const char *problem = engine->load(&script[0], displays.get(), canvas.data());
   for (uint32_t ms = 0; !problem && ms < engine->getLength(); ms += 10) {
     problem = engine->tick(ms);
-    if (ms % 80 == 40) fwrite(displays->pixels, 1, sizeof(displays->pixels), out);
+    if (ms % 80 != 40) continue;
+    fwrite(displays->pixels, 1, sizeof(displays->pixels), out);
+    uint8_t colors[SceneLights::ZONES][3];
+    for (int z = 0; z < SceneLights::ZONES; z++) displays->lights.get(z, ms, colors[z]);
+    fwrite(colors, 1, sizeof(colors), out);
   }
   engine->end();
   fclose(out);

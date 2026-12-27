@@ -23,7 +23,7 @@ public:
 
   // For the clock task. They use the display buffer, so only call them holding memMutex.
   void loop();
-  bool stop();              // Returns false if nothing was playing
+  bool stop();              // Also gives the LEDs back. Returns false if nothing was playing
   bool available();         // Whether there are any scenes
   // Whether this visit to the scenes has shown enough, or there's nothing that can be shown
   bool visitDone(uint8_t plays);
@@ -32,6 +32,9 @@ public:
   void visit() { visiting = true; }         // The display changed to scenes, or it's time for the next one
   void restart() { restarting = true; }     // Something else drew on the displays, or used their buffer
   bool playing() { return active; }
+
+  // For the LEDs' task. Each zone's color if a scene has them, see SceneLights.h, otherwise false.
+  bool getLights(uint8_t colors[SceneLights::ZONES][3]);
 
   // The weather needs the display buffer and most of the memory, so it waits for a gap between scenes
   void waitForGap();
@@ -45,8 +48,11 @@ private:
   void beginDraw(uint8_t tube, uint16_t x, uint16_t y, uint16_t w, uint16_t h) override;
   void drawRow(const uint8_t *pixels, uint16_t count, const uint16_t *palette) override;
   void endDraw() override;
+  void changeLights(const LightChange &change) override;
 
   void begin();
+  bool endPlay();
+  void releaseLights();
   void fail(const char *why);
   void flush();
   bool held();
@@ -63,6 +69,11 @@ private:
   std::atomic<uint32_t> slowest{0}, late{0}, plays{0};    // How well the latest play is going, in ms and calls
   std::atomic<uint32_t> stackLeft{0};
   std::atomic<const char*> problem{""};
+
+  // Shared with the LEDs' task, so only used holding lightsMux
+  portMUX_TYPE lightsMux = portMUX_INITIALIZER_UNLOCKED;
+  SceneLights lights;
+  bool lightsOn = false;
 
   // Only used by the clock task
   SceneEngine *engine = NULL;

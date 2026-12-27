@@ -2599,7 +2599,7 @@ void setup() {
     xTaskCreatePinnedToCore(
 		ledTaskFn, /* Function to implement the task */
 		"led task", /* Name of the task */
-		1500,  /* Stack size in words */
+		2048,  /* Stack size in bytes */
 		NULL,  /* Task input parameter */
 		tskIDLE_PRIORITY + 2,  /* Priority of the task (idle) */
 		&ledTask,  /* Task handle. */
@@ -2612,7 +2612,7 @@ void setup() {
 	xTaskCreatePinnedToCore(
 		clockTaskFn, /* Function to implement the task */
 		"Clock task", /* Name of the task */
-		5000,  /* Stack size in words */
+		6144,  /* Stack size in bytes. Scenes left as little as 1.1K of 5000 */
 		NULL,  /* Task input parameter */
 		tskIDLE_PRIORITY + 1,  /* More than background tasks */
 		&clockTask,  /* Task handle. */

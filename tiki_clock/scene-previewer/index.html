@@ -7,9 +7,12 @@
 header{display:flex;gap:16px;align-items:center;flex-wrap:wrap}h1{font-size:18px;margin:0 auto 0 0}h2{font-size:15px;margin:0 0 8px}
 select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;min-height:36px}
 button{cursor:pointer}:focus-visible{outline:2px solid var(--gif);outline-offset:2px}
-#stage{display:flex;justify-content:space-between;margin:28px 0;padding:3%;background:#0d0906;border-radius:10px}
-#stage canvas{width:8.16%;aspect-ratio:135/240;background:#000;border-radius:4px}
-#stage.close{justify-content:center;gap:1%}#stage.close canvas{width:14%}
+#stage{margin:28px 0;padding:3% 6%;background:#0d0906;border-radius:10px}
+#tubes{display:flex;justify-content:space-between}#tubes canvas{width:8.16%;aspect-ratio:135/240;background:#000;border-radius:4px}
+#stage.close #tubes{justify-content:center;gap:1%}#stage.close #tubes canvas{width:14%}
+/* As wide as six tubes with their spacing, so each tube is above its own part */
+#under{height:10px;margin:28px -5.1% 0;border-radius:5px;position:relative}#under::after{content:'';position:absolute;inset:0;background:inherit;filter:blur(18px)}#stage.close #under{margin-inline:5%}
+.lane canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 .transport{display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}#time{font-variant-numeric:tabular-nums;min-width:110px;text-align:right}
 #tracks{position:relative;cursor:pointer;touch-action:none}.track{display:grid;grid-template-columns:60px 1fr;align-items:center;height:28px;color:var(--dim)}
 .lane{position:relative;height:22px}.seg{position:absolute;inset-block:0;border-left:2px solid var(--bg);background:var(--still);color:#fff;font-size:12px;line-height:22px;padding:0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -20,7 +23,7 @@ button{cursor:pointer}:focus-visible{outline:2px solid var(--gif);outline-offset
 ul{margin:0;padding-left:18px}.bad{color:var(--bad)}pre{margin:0;overflow:auto;font:13px/1.5 ui-monospace,monospace;color:var(--dim)}
 </style></head><body>
 <header><h1>Tiki clock scenes</h1><label>Scene <select id="pick"></select></label><label><input type="checkbox" id="close"> Close-up (not real spacing)</label></header>
-<div id="stage"></div>
+<div id="stage"><div id="tubes"></div><div id="under" role="img" aria-label="Underlight"></div></div>
 <div class="transport"><button id="play">Pause</button><button id="restart">Restart</button><button id="back">Back one frame</button><button id="next">Forward one frame</button><span id="time"></span></div>
 <div id="tracks"></div>
 <div class="key"><span><i style="background:var(--gif)"></i>GIF playing</span><span><i style="background:#6b4431"></i>GIF stopped, last frame stays</span><span><i style="background:var(--still)"></i>Still picture</span></div>
@@ -29,9 +32,9 @@ ul{margin:0;padding-left:18px}.bad{color:var(--bad)}pre{margin:0;overflow:auto;f
 <section><h2>scene.txt</h2><pre id="text"></pre></section></div>
 <script type="module">
 import {decodeGif} from './gif.mjs';
-import {parse,compile,files,frameAt,segmentAt,TUBES,WIDTH,HEIGHT,FRAME_MS,STILL_BYTES,MAX_GIFS} from './timeline.mjs';
+import {parse,compile,files,frameAt,segmentAt,lightsAt,TUBES,WIDTH,HEIGHT,FRAME_MS,STILL_BYTES,MAX_GIFS} from './timeline.mjs';
 const $=id=>document.getElementById(id), query=new URLSearchParams(location.search);
-const screens=Array.from({length:TUBES},(_,i)=>{const c=document.createElement('canvas');c.width=WIDTH;c.height=HEIGHT;c.setAttribute('role','img');c.setAttribute('aria-label',`Tube ${i+1}`);$('stage').append(c);return{ctx:c.getContext('2d'),shown:null}});
+const screens=Array.from({length:TUBES},(_,i)=>{const c=document.createElement('canvas');c.width=WIDTH;c.height=HEIGHT;c.setAttribute('role','img');c.setAttribute('aria-label',`Tube ${i+1}`);$('tubes').append(c);return{canvas:c,ctx:c.getContext('2d'),shown:null}});
 let scene=null,sizes={},signature='',now=0,playing=true,clock=performance.now(),loading=false;
 
 async function loadAsset(url,name){
@@ -67,7 +70,7 @@ function describe(){
     const row=document.createElement('div'),lane=document.createElement('div');row.className='track';row.append(`Tube ${i+1}`,lane);lane.className='lane';
     const add=(from,to,cls,label)=>{if(to<=from)return;const d=document.createElement('div');d.className='seg '+cls;d.style.left=pct(from);d.style.width=pct(to-from);d.textContent=label;d.title=label;lane.append(d)};
     track.forEach((s,n)=>{const end=track[n+1]?.start??scene.length;if(s.gif){add(s.start,s.stop,'gif',s.file);add(s.stop,end,'held','')}else add(s.start,end,'',s.file)});
-    return row}),head);
+    return row}),...(scene.lights.length?[lightRow('Behind',0),lightRow('Under',6)]:[]),head);
   const list=(items,cls)=>{const u=document.createElement('ul');u.className=cls;u.append(...items.map(t=>{const l=document.createElement('li');l.textContent=t;return l}));return u};
   $('checks').replaceChildren(...(scene.errors.length?[list(scene.errors,'bad')]:[]),...(scene.notes.length?[list(scene.notes,'')]:[]));
   if(!scene.errors.length&&!scene.notes.length)$('checks').textContent='No problems found.';
@@ -76,9 +79,23 @@ function describe(){
   const rows=[['Most GIFs at once',`${most} of ${MAX_GIFS}`],['Busiest frame, sending only',`${peak.ms.toFixed(0)} of ${FRAME_MS} ms, at ${(peak.t/1000).toFixed(1)} s`],['Storage, stills as 8-bit BMP',`${(bytes/1048576).toFixed(1)} of 6.4 MB`]];
   $('load').replaceChildren(...rows.flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return[t,d]}));
 }
+// Each lane has a line for each tube, the leftmost at the top
+function lightRow(label,first){
+  const row=document.createElement('div'),lane=document.createElement('div'),c=document.createElement('canvas'),x=c.getContext('2d');
+  row.className='track';lane.className='lane';row.append(label,lane);lane.append(c);c.width=600;c.height=6;
+  for(let i=0;i<600;i++)lightsAt(scene.lights,scene.length*i/600).slice(first,first+6).forEach((v,z)=>{x.fillStyle=`rgb(${v})`;x.fillRect(i,z,1,1)});
+  return row;
+}
+function drawLights(){
+  const lit=scene.lights.length>0,colors=lit?lightsAt(scene.lights,now).map(v=>`rgb(${v})`):[];
+  $('under').style.visibility=lit?'':'hidden';
+  $('under').style.background=lit?`linear-gradient(90deg,${colors.slice(6).map((v,z)=>`${v} ${(z+.5)/6*100}%`)})`:'';
+  screens.forEach((s,i)=>s.canvas.style.boxShadow=lit?`0 0 28px 4px ${colors[i]}`:'');
+}
 function draw(){
   if(!scene)return;
   scene.tracks.forEach((track,i)=>{const s=screens[i],seg=segmentAt(track,now),f=seg&&frameAt(seg,now);if(f===s.shown)return;s.shown=f;s.ctx.clearRect(0,0,WIDTH,HEIGHT);if(f)s.ctx.putImageData(new ImageData(f.rgba,seg.asset.width),0,0)});
+  drawLights();
   $('time').textContent=`${(now/1000).toFixed(1)} / ${(scene.length/1000).toFixed(1)} s`;
   const h=$('head');if(h)h.style.left=`calc(60px + (100% - 60px) * ${now/(scene.length||1)})`;
 }

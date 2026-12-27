@@ -37,7 +37,9 @@ def pack(name, out):
         words = line.split("#")[0].lower().split()
         if not words or words[0].lower() == "name":
             continue
-        if len(words) > 4 and words[3] == "show":
+        if words[1:2] == ["lights"]:
+            pass
+        elif len(words) > 4 and words[3] == "show":
             stills.add(words[4])
             words[4] = "still-" + Path(words[4]).stem + ".gif"
         elif len(words) > 4:
@@ -134,6 +136,9 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         packed = [pack(name, Path(t)) for name in a.scenes]
         info = clock.info()
+        for f in packed:
+            if re.search(r"^\S+ lights ", (f / "scene.txt").read_text(), re.M) and not info.get("lights"):
+                die(f"{f.name} has lights, which the clock's firmware is too old for. Nothing was changed.")
         need = sum(map(stored, packed))
         sizes = dict(zip(info["scenes"], info["sizes"]))
         for f in packed:

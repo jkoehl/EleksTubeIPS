@@ -137,6 +137,36 @@ void ScenePlayer::endDraw() {
   tfts->release();
 }
 
+// Fades carry on by themselves from here, so they're smooth however long drawing takes
+void ScenePlayer::changeLights(const LightChange &change) {
+  portENTER_CRITICAL(&lightsMux);
+  if (!lightsOn) {
+    lights.clear();
+    lightsOn = true;
+  }
+  lights.apply(change, startedAt + change.at);
+  portEXIT_CRITICAL(&lightsMux);
+}
+
+void ScenePlayer::releaseLights() {
+  portENTER_CRITICAL(&lightsMux);
+  lightsOn = false;
+  portEXIT_CRITICAL(&lightsMux);
+}
+
+bool ScenePlayer::getLights(uint8_t colors[SceneLights::ZONES][3]) {
+  portENTER_CRITICAL(&lightsMux);
+  bool on = lightsOn;
+  if (on) {
+    uint32_t now = millis();
+    for (int z = 0; z < SceneLights::ZONES; z++) {
+      lights.get(z, now, colors[z]);
+    }
+  }
+  portEXIT_CRITICAL(&lightsMux);
+  return on;
+}
+
 /*
  * Playing
  */
@@ -148,8 +178,14 @@ bool ScenePlayer::held() {
   return holding;
 }
 
-// Frees everything between plays, so the weather can have the memory
 bool ScenePlayer::stop() {
+  releaseLights();
+  return endPlay();
+}
+
+// Frees everything between plays, so the weather can have the memory. The LEDs stay as they are, like the
+// displays, so they don't flash between plays.
+bool ScenePlayer::endPlay() {
   if (!active) {
     return false;
   }
@@ -228,6 +264,10 @@ void ScenePlayer::begin() {
     return fail(why);
   }
 
+  if (!engine->hasLights()) {
+    releaseLights();    // In case the one before had them
+  }
+
   failed = false;
   problem = "";
   stackLeft = uxTaskGetStackHighWaterMark(NULL);
@@ -241,13 +281,13 @@ void ScenePlayer::loop() {
     return;
   }
   if (visiting.exchange(false)) {
-    stop();
+    endPlay();
     advance = true;
     visitPlays = 0;
     failed = false;
   }
   if (restarting.exchange(false)) {
-    stop();
+    endPlay();
   }
 
   if (!active) {
@@ -269,7 +309,7 @@ void ScenePlayer::loop() {
 
   uint32_t t = now - startedAt;
   if (t >= engine->getLength()) {
-    stop();
+    endPlay();
     plays++;
     if (visitPlays < 255) {
       visitPlays++;
@@ -360,6 +400,7 @@ void ScenePlayer::listHandler(AsyncWebServerRequest *request) {
   }
   json += ",\"scene\":" + getScene().toJSON() + ",\"playing\":" + (active ? "true" : "false") + ",\"plays\":" + String((uint32_t)plays)
     + ",\"slowest\":" + String((uint32_t)slowest) + ",\"late\":" + String((uint32_t)late) + ",\"stack\":" + String((uint32_t)stackLeft)
+    + ",\"lights\":true"    // So send_scene.py can tell that scripts can have them
     + ",\"heap\":" + String(ESP.getMinFreeHeap()) + ",\"problem\":\"" + (const char*)problem + "\"}";
   request->send(200, "application/json", json);
 }

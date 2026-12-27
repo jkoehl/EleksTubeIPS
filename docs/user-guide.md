@@ -99,6 +99,8 @@ The LEDs light the displays from below.
 * **Colors Per Led**, from 1 to 10, is for Aurora. Higher numbers make neighboring LEDs' colors more different.
 * **Hue**, **Saturation** and **Brightness** set the color, or use the color picker below them. Rainbow and Aurora use every hue, so they don't show Hue.
 
+A scene can have its own lights, which replace the pattern while it plays. Brightness still applies to them, and Dark keeps the LEDs off.
+
 ## Files
 
 <img src="ui/files.webp" alt="The Files page" width="400">

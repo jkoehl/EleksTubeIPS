@@ -74,6 +74,7 @@ private:
   void fill(uint8_t hue, uint8_t val, uint8_t sat, uint8_t start, uint8_t end);
   void show();
   void clear();
+  void sceneLights(const uint8_t colors[][3]);
   void setPixelColor(uint8_t digit, uint8_t hue, uint8_t val, uint8_t sat);
 
   const uint32_t test_ms_delay = 250; 

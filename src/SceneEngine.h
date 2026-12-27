@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <algorithm>
 #include "GifDecoder.h"
+#include "SceneLights.h"
 
 // Plays a scene: a script that says when each display shows a still or plays a GIF. Like GifDecoder.h, nothing
 // in here needs the clock, so whole scenes can be tested on a computer.
@@ -15,6 +16,9 @@
 //   8.2  tube 3  play c.gif once
 //   9    tube 1  finish              stop at the end of the loop
 //   9.5  tube 3  freeze              stop right away
+//   0    lights all  ffc870 70%      every LED, as a color in hex and a brightness
+//   5    lights 5-6  ff2000 100% fade 1.5 flicker    behind and below tubes 5 and 6. Or pulse
+// Lights can also be tubes, for all those behind the tubes, or under, for all those underneath.
 // Tube 1 is the leftmost. What a GIF showed last stays there. Two GIFs can play at once. Stills that change
 // at the same time go one after another, so they don't hold up the GIFs.
 
@@ -29,6 +33,7 @@ public:
   virtual void beginDraw(uint8_t tube, uint16_t x, uint16_t y, uint16_t w, uint16_t h) = 0;
   virtual void drawRow(const uint8_t *pixels, uint16_t count, const uint16_t *palette) = 0;
   virtual void endDraw() = 0;
+  virtual void changeLights(const LightChange &change) = 0;
 };
 
 class SceneEngine {
@@ -38,12 +43,14 @@ public:
   static const uint32_t CANVAS_BYTES = WIDTH * HEIGHT * 2;    // For both GIFs
   static const uint32_t STILL_GAP = 80;                       // ms
   static const uint8_t MAX_EVENTS = 96;
+  static const uint8_t MAX_LIGHTS = 64;
 
   // Reads the script, which is changed and has to stay until this is done with, and so does the canvas.
   // Returns NULL if it can be played, otherwise what's wrong.
   const char *load(char *script, SceneIO *sceneIO, uint8_t *canvas) {
     io = sceneIO;
     count = next = 0;
+    lightCount = nextLight = 0;
     length = 0;
     for (int i = 0; i < 2; i++) {
       players[i].tube = NONE;
@@ -73,13 +80,23 @@ public:
       }
     }
     std::stable_sort(events, events + count, [](const Event &a, const Event &b) { return a.at < b.at; });
-    return started == (1 << TUBES) - 1 ? NULL : "tube not set";
+    if (started != (1 << TUBES) - 1) return "tube not set";
+
+    std::stable_sort(lights, lights + lightCount, [](const LightChange &a, const LightChange &b) { return a.at < b.at; });
+    uint16_t lit = 0;
+    for (int i = 0; i < lightCount && lights[i].at == 0; i++) lit |= lights[i].zones;
+    return lightCount == 0 || lit == SceneLights::ALL_ZONES ? NULL : "lights not set";
   }
+
+  bool hasLights() { return lightCount > 0; }
 
   uint32_t getLength() { return length; }
 
   // Does whatever is due at t, in ms from the start of the scene. Call it often. Returns NULL, or what went wrong.
   const char *tick(uint32_t t) {
+    // First, as drawing takes a while
+    while (nextLight < lightCount && lights[nextLight].at <= t) io->changeLights(lights[nextLight++]);
+
     while (next < count && events[next].at <= t) {
       if (!start(events[next])) break;    // Until a GIF that's just ending has made way
       next++;
@@ -116,6 +133,8 @@ private:
   uint32_t length;
   int count, next;
   Event events[MAX_EVENTS];
+  int lightCount, nextLight;
+  LightChange lights[MAX_LIGHTS];
   Player players[2];
   Player still;
   GifTables tables;
@@ -142,15 +161,64 @@ private:
     return true;
   }
 
+  // The zones for all, tubes, under, 3 or 3-5. 0 if it's none of them.
+  static uint16_t lightZones(const char *where) {
+    if (strcmp(where, "all") == 0) return SceneLights::ALL_ZONES;
+    if (strcmp(where, "tubes") == 0) return 0x3f;
+    if (strcmp(where, "under") == 0) return 0x3f << TUBES;
+    size_t size = strlen(where);
+    if (size != 1 && (size != 3 || where[1] != '-')) return 0;
+    char from = where[0], to = where[size - 1];
+    if (from < '1' || to > '0' + TUBES || from > to) return 0;
+    uint16_t zones = 0;
+    for (char tube = from; tube <= to; tube++) zones |= (1 | 1 << TUBES) << (tube - '1');
+    return zones;
+  }
+
+  // TIME lights WHERE COLOR PERCENT% [fade SECONDS] [flicker|pulse]
+  bool parseLights(char **words, int n) {
+    if (n < 5 || lightCount == MAX_LIGHTS) return false;
+    LightChange &change = lights[lightCount++];
+    change.zones = lightZones(words[2]);
+    change.fade = 0;
+    change.effect = LightChange::STEADY;
+    if (!seconds(words[0], change.at) || change.zones == 0) return false;
+
+    if (strlen(words[3]) != 6 || strspn(words[3], "0123456789abcdef") != 6) return false;
+    uint32_t color = strtoul(words[3], NULL, 16);
+    for (int c = 0; c < 3; c++) change.rgb[c] = color >> (16 - 8 * c);
+
+    size_t digits = strspn(words[4], "0123456789");
+    if (digits < 1 || digits > 3 || strcmp(words[4] + digits, "%") != 0 || atoi(words[4]) > 100) return false;
+    change.percent = atoi(words[4]);
+
+    int i = 5;
+    if (i < n && strcmp(words[i], "fade") == 0) {
+      uint32_t fade;
+      if (i + 1 >= n || !seconds(words[i + 1], fade) || fade > SceneLights::MAX_FADE) return false;
+      change.fade = fade;
+      i += 2;
+    }
+    if (i < n) {
+      if (strcmp(words[i], "flicker") == 0) change.effect = LightChange::FLICKER;
+      else if (strcmp(words[i], "pulse") == 0) change.effect = LightChange::PULSE;
+      else return false;
+      i++;
+    }
+    return i == n;
+  }
+
   bool parse(char *line) {
-    char *words[6], *save = NULL;
+    char *words[8], *save = NULL;
     int n = 0;
     for (char *word = strtok_r(line, " \t", &save); word != NULL; word = strtok_r(NULL, " \t", &save)) {
-      if (n == 6) return strcmp(words[0], "name") == 0;
+      if (n == 8) return strcmp(words[0], "name") == 0;
       words[n++] = word;
     }
     if (n == 0 || strcmp(words[0], "name") == 0) return true;
     if (strcmp(words[0], "length") == 0) return n == 2 && seconds(words[1], length);
+
+    if (n > 1 && strcmp(words[1], "lights") == 0) return parseLights(words, n);
 
     if (n < 4 || count == MAX_EVENTS || strcmp(words[1], "tube") != 0) return false;
     Event &event = events[count++];

@@ -38,11 +38,15 @@ PSRAM, six 135x240 displays) in a tiki bar. The fork adds fixed slide show pictu
 
 ## Scenes
 
-- `src/GifDecoder.h` and `src/SceneEngine.h` (script and timeline) don't need the clock, so test them on a computer.
+- `src/GifDecoder.h`, `src/SceneEngine.h` (script and timeline) and `src/SceneLights.h` (the LEDs) don't need the clock, so test them on a computer.
   `src/ScenePlayer.cpp` connects them to the displays, files, settings and web server.
 - `tiki_clock/scene-previewer/timeline.mjs` plays by the same rules in a browser. Change both together, then run
   `tiki_clock/scene-previewer/test/run.sh`, which compares every screen.
 - The script format, frame rates, sizes and how to redraw or send scenes are in `tiki_clock/scene-previewer/README.md`.
+- The 34 LEDs are one string: 6 behind the tubes from left to right, then 28 underneath from right to left. Seen on the
+  real clock. `Backlights.h` says the opposite about the first 6, which is for other clocks.
+- The clock task starts each change of the lights, and the LEDs' own task works out the fades, so drawing can't hold
+  them up. They stay as they are between plays, and `ScenePlayer::stop()` gives them back to the usual pattern.
 
 Decisions:
 
@@ -57,6 +61,8 @@ lowest `stack` and `heap` seen. About 225 ms for `slowest` is normal, as a scene
 
 ## Open, as of 2026-12-27
 
-- Give the clock task more stack at the next flash (5000 bytes in `src/main.cpp`). It has had as little as 1.1 KB left.
+- Scene lights were flashed on 2026-12-27 and both scenes sent, but nobody has reported how they look on the clock yet.
+- That flash also gave the clock task 6144 bytes of stack, as 5000 had left as little as 1.1 KB, and the LED task 2048.
+  Check `stack` and `heap` in `/scene_list` once scenes have played.
 - Playback has only been watched for half an hour. Check `heap` and uptime after a day.
 - The weather key was refused (401), so updating the weather between scenes is untested on the clock.

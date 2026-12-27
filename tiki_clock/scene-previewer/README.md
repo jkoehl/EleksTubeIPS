@@ -25,6 +25,21 @@ Tube 1 is the leftmost. File names can't have spaces.
 - A GIF that stops leaves its last frame showing.
 - Stills that change at the same time go one per frame (80 ms apart), in the order written.
 
+### Lights
+
+A scene can also set the LEDs behind the tubes and under the clock:
+
+    0     lights all    ffc060 70%                       # a color in hex, without a #, and a brightness
+    13.9  lights under  ff5018 45% fade 1.5              # takes 1.5 seconds to get there, 60 at most
+    17.3  lights 5-6    ff2000 100% fade 0.3 flicker     # like fire. Or pulse, every 2 seconds
+
+- `all` is every LED, `tubes` those behind the tubes, and `under` those underneath. `6` or `5-6` is the LEDs behind
+  those tubes and the part underneath them. Colors underneath blend from one tube to the next.
+- A scene with lights has to set all of them at time 0. One without leaves the LEDs to the clock's own pattern.
+- There can be 64 `lights` lines.
+- The LEDs page's Brightness and the clock's dimming still apply, and its Dark pattern keeps the LEDs off. Home
+  Assistant's backlight control overrides scenes. Very bright scenes are dimmed to limit the current to about 1 A.
+
 "Checks" lists anything that breaks these rules, and any GIF that starts with a visible jump.
 The load figures are calculated for 40 MHz screens and leave out reading and decoding time.
 

@@ -21,3 +21,35 @@ length 21
 # Then back to the kids, and round again.
 18.4  tube 3  play eye-left-to-left.gif once
 18.4  tube 4  play eye-right-to-left.gif once
+
+# The octopus glows purple, and everyone else is in a pink sunset until it grabs them.
+0      lights all    ff3070 30%
+0      lights 3-4    9020ff 60%
+
+# Tube 1 turns blue each time he's dropped in the water, and tube 2 swings in the sun.
+0.5    lights 1-2    d020ff 85% fade 0.6
+1.5    lights 2      ffb020 90% fade 0.6 pulse
+1.6    lights 1      ff3090 80% fade 0.5
+2.4    lights 1      10b0ff 100% fade 0.3
+3.5    lights 1      ff3090 80% fade 0.5
+4.6    lights 1      10b0ff 100% fade 0.3
+5.5    lights 1      ff3090 80% fade 0.5
+6.8    lights 1-2    ff3070 30% fade 0.9
+
+# The octopus's light blinks with it, then creeps over to the parents.
+8.68   lights 3-4    9020ff 8% fade 0.16
+9      lights 3-4    9020ff 60% fade 0.3
+9.6    lights 5-6    9020ff 60% fade 0.6
+
+# Tube 5 is tipped about, tube 6 is shaken like a cocktail, and both get dunked.
+10.7   lights 5-6    d020ff 85% fade 0.5
+11.5   lights 6      ff6010 100% fade 0.3 flicker
+12     lights 5      00d0a0 85% fade 0.6 pulse
+13.6   lights 6      ffa020 85% fade 0.5
+15     lights 5-6    10b0ff 100% fade 0.3
+16     lights 5-6    ff3090 80% fade 0.5
+17     lights 5-6    ff3070 30% fade 0.9
+
+# It blinks again on its way back to the kids.
+18.88  lights 3-4    9020ff 8% fade 0.16
+19.2   lights 3-4    9020ff 60% fade 0.3
