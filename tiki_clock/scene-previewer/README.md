@@ -52,8 +52,8 @@ folder. It needs Playwright, Pillow, Google Chrome, ffmpeg and gifsicle.
 |---|---|---|
 | `beach-to-volcano` | 12.5 | 3.15 MB |
 | `beach-to-volcano-half` | 6.25 | 1.88 MB |
-| `octopus-family-full` | 12.5 | 3.12 MB |
-| `octopus-family` | 6.25 | 1.76 MB |
+| `octopus-family-full` | 12.5 | 3.09 MB |
+| `octopus-family` | 6.25 | 1.86 MB |
 
 An 8 MB clock has room for both scenes at half rate. With only two clock faces and no slide show, one of them can
 be at the full rate. `octopus-family-full` is compressed a little more than the others so that it fits.
@@ -71,9 +71,13 @@ so that the scene fits next to `octopus-family-full`. The torches are blown out 
 The octopus is drawn by `../source/scene_octopus.py`, which moves the artwork in `fam.py`:
 
     python3 scene_octopus.py /tmp/octopus-full --full
-    ../scene-previewer/pack_scene.sh /tmp/octopus-full ../scene-previewer/scenes/octopus-family-full 12.5 55
+    ../scene-previewer/pack_scene.sh /tmp/octopus-full ../scene-previewer/scenes/octopus-family-full 12.5 85
     python3 scene_octopus.py /tmp/octopus
     ../scene-previewer/pack_scene.sh /tmp/octopus ../scene-previewer/scenes/octopus-family 6.25
+
+It laughs with stills, two poses in turn on each tube, as the rides are using both GIFs. A GIF that's frozen right after
+it starts is a way to show its first frame without storing another picture. The checks say that tubes 3 and 4 jump at
+20.4 s, which is it going from laughing to grinning.
 
 ## Sending scenes to the clock
 

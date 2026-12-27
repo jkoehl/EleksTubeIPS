@@ -79,10 +79,16 @@ def octopus(t, d=0, duck=0, up=1):
 
 # ---- Tube 4: the tiki sees it coming
 _a = open('anim.py').read(); _t = _a[_a.index('def tiki(t):'):_a.index('def embers')]
-_t = _t.replace('def tiki(t):', 'def tiki2(t,OP,LK,BL):').replace("op=.5+.5*math.sin(TAU*(2*t)-math.pi/2); op=max(0,op)**.7", 'op=OP').replace('bl=1 if not(.44<t<.56) else max(.08,abs(t-.5)/.06)', 'bl=BL').replace('look=26*S(t)', 'look=LK').replace('{fl}{m}', '{LEAN(fl)}{m}')
+_t = _t.replace('def tiki(t):', 'def tiki2(t,OP,LK,BL):').replace("op=.5+.5*math.sin(TAU*(2*t)-math.pi/2); op=max(0,op)**.7", 'op=OP').replace('bl=1 if not(.44<t<.56) else max(.08,abs(t-.5)/.06)', 'bl=BL').replace('look=26*S(t)', 'look=LK').replace('{fl}{m}', '{LEAN(fl)}{shade(m)}')
 assert 'op=OP' in _t and 'look=LK' in _t and 'bl=BL' in _t and 'LEAN(fl)' in _t
 WIND = 0        # Degrees that flames lean to the left
 def LEAN(g, x=540, y=455): return f'<g transform="translate({x},{y}) skewX({WIND}) translate({-x},{-y})">{g}</g>' if WIND else g
+SHADE = 0       # How far the tiki, its torches and the sand are in the dark, once the torches don't light them
+def shade(g):
+    # The same as dark() over a picture, but only for what's in g, so that the tiki's own fire stays bright
+    if not SHADE: return g
+    q = .62*SHADE; f = ''.join(f'<feFunc{c} type="linear" slope="{1-q:.3f}" intercept="{q*v/255:.4f}"/>' for c, v in (('R', 0x1a), ('G', 0x06), ('B', 0x36)))
+    return f'<filter id="sh" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer>{f}</feComponentTransfer></filter><g filter="url(#sh)">{g}</g>'
 def torch3(x, t, p, lit, spark=None):
     # lit is the size of the flame, 0 for none. spark runs 0 to 1 as it catches.
     o = f'<circle cx="{x}" cy="900" r="{(170+18*S(t,3,p))*min(1.35,lit):.0f}" fill="#ffd84a" opacity="{.45*min(1,lit):.2f}"/>' if lit else ''
@@ -118,13 +124,16 @@ def smoke(x, blown):
         o += f'<circle cx="{cx}" cy="{cy}" r="{(34+9*k) if blown else (24+7*k)}" fill="#b9a3c4" stroke="#2a1838" stroke-width="7" opacity="{.85-.13*k:.2f}"/>'
     return o
 def tikiblown(n):
-    global WIND
-    WIND, lit, tilt, op, bl, look = [(48, .95, -5, .9, 1, 36), (66, .45, -9, .5, .1, 0), (58, 0, -6, .15, .1, 0), (0, 0, 0, .3, 1, -36)][n]
+    global WIND, SHADE
+    WIND, lit, tilt, op, bl, look, SHADE = [(48, .95, -5, .9, 1, 36, .3), (66, .45, -9, .5, .1, 0, .65), (58, 0, -6, .15, .1, 0, 1), (0, 0, 0, .3, 1, -36, 1)][n]
     body_ = f'<g transform="translate(0,-55) rotate({tilt},540,1810)">{tiki2(0, op, look, bl)}</g>'
-    o = sky(1)+DEEP+waves(0, 1)+PALMS+dark(1, .66)+sand(0)+dark(1, .22)+glow(1, o=.95 if n < 2 else .75)
-    o += torch3(88, 0, .1, lit)+torch3(992, 0, .6, lit)+body_
-    if not lit: o += smoke(88, n == 2)+smoke(992, n == 2)
-    if n < 3: o += ''.join(f'<path d="M{x} {y}q-{w//2} -26 -{w} 0" fill="none" stroke="#ffe9c0" stroke-width="13" stroke-linecap="round" opacity=".75"/>' for x, y, w in ((1040, 560, 300), (420, 640, 280), (1000, 1290, 220), (300, 1400, 240), (760, 470, 260)))
+    # As dark as the other tubes' night pictures by the end
+    o = sky(1)+DEEP+waves(0, 1)+PALMS+dark(1)+shade(sand(0))+glow(1, o=[.8, .6, .4, .25][n])
+    torches = torch3(88, 0, .1, lit)+torch3(992, 0, .6, lit)
+    o += (torches if lit else shade(torches))+body_
+    if not lit: o += shade(smoke(88, n == 2)+smoke(992, n == 2))
+    if n < 3: o += ''.join(f'<path d="M{x} {y}q-{w//2} -26 -{w} 0" fill="none" stroke="#ffe9c0" stroke-width="13" stroke-linecap="round" opacity="{.75-.15*n:.2f}"/>' for x, y, w in ((1040, 560, 300), (420, 640, 280), (1000, 1290, 220), (300, 1400, 240), (760, 470, 260)))
+    SHADE = 0
     WIND = 0
     return o+TH
 
@@ -269,6 +278,14 @@ DRAW = {'beach': lambda D: beach(0, D), 'hippo': lambda D: surf(0, D), 'octopus'
         'volcano': lambda D: volcano(-NB/NL, D), 'lava': lambda D: lavaflow(-NB/NL, D)}
 # The octopus and the tiki don't need a night picture, their GIFs end in the dark
 STILLS = {f'{n}-{w}': (lambda n=n, D=D: DRAW[n](D)) for w, D in (('day', 0), ('dusk', .5), ('night', 1)) for n in DRAW if not (D == 1 and n in ('octopus', 'tiki'))}
+# At dawn its torches are out, so it's as dark as the rest
+def tikidawn():
+    global SHADE
+    SHADE = .5
+    o = sky(.5)+DEEP+waves(0, 1)+PALMS+dark(.5)+shade(sand(0)+torch3(88, 0, .1, 0)+torch3(992, 0, .6, 0))+glow(.5, o=.25)+f'<g transform="translate(0,-55)">{tiki2(0, 0, 0, 1)}</g>'+embers(0)+TH
+    SHADE = 0
+    return o
+STILLS['tiki-dusk'] = tikidawn
 STILLS.update({f'tiki-blown-{k+1}': (lambda k=k: tikiblown(k)) for k in range(4)})
 
 async def shoot(jobs):
