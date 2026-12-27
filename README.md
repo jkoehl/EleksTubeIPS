@@ -13,6 +13,7 @@ There are also other ways to [configure the WiFi connection](https://github.com/
 This firmware uses the WiFi support that your clock already has to sync the time with the internet and to provide an easy way to configure the clock and change the display:
 
 * It can display the time, the date, a weather forecast or a slideshow.
+* This fork adds fixed slideshow pictures, auto-switch and animated scenes, see the [user guide](docs/user-guide.md) and [tiki_clock](tiki_clock).
 * It synchronizes the time with NTP so it is very accurate.
 * It automatically handles timezone and DST conversions.
 * All clock configurarion is done using a web interface.

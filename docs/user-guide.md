@@ -66,11 +66,11 @@ There's no Save button. A change takes effect on the clock straight away, and th
 
 <img src="ui/clock.webp" alt="The Clock page" width="400">
 
-* **Display** chooses what the clock shows: the **Time**, the **Date**, the **Weather** forecast or a **Slide Show** of pictures, or a **Scene**. The clock's mode button does the same, and leaves out scenes if there aren't any on the clock.
+* **Display** chooses what the clock shows: the **Time**, the **Date**, the **Weather** forecast, a **Slide Show** of pictures or a **Scene**. The clock's mode button does the same, and leaves out scenes if there aren't any on the clock.
 * **Cycle Time, Date, Weather** shows each of the time, the date and the weather for this many seconds, then moves on to the next. 0 turns it off. The weather is skipped if there's no OpenWeatherMap API key. A slide show isn't part of the cycle, and gives way to the time.
 * **Auto-switch** takes turns between the displays, with a time in seconds for each of **Time**, **Date**, **Weather** and **Slide Show**. 0 skips one, and the weather is also skipped if there's no OpenWeatherMap API key. If you choose one that's skipped, it's shown for a minute. A **Scene** has a number of times to play it instead, so it always gets to its end. While Auto-switch is on, it's used instead of Cycle Time, Date, Weather.
 * **Pictures** is shown when Display is Slide Show. **Random** changes a random display to a random picture every 10 seconds. **Fixed** keeps pictures 0 to 5 on the displays, in order from the left, such as for one scene across all six.
-* **Scenes** is shown when Display is Scene. A scene is a short story played across all six displays, with stills and up to two animations at once. **One scene** plays the one you choose over and over. **Take turns** plays each in turn, in alphabetical order. With Auto-switch, it plays the next one each time scenes come round. The weather is only updated between scenes, as it needs the same memory.
+* **Scenes** is shown when Display is Scene. A scene is a short story played across all six displays, with stills and up to two animations at once. **One scene** plays the one you choose over and over. **Take turns** plays each in turn, in alphabetical order. With Auto-switch, it plays the next one each time scenes come round. The weather is only updated between scenes, as it needs the same memory. Scenes are sent to the clock from a computer, see [Sending scenes](../tiki_clock/scene-previewer/README.md#sending-scenes-to-the-clock).
 * **Number of Digits**, **12/24 Hour** and **Leading Zero** are shown when Display is Time:
   * **Six** shows hours, minutes and seconds.
   * **Four AM/PM** shows hours and minutes, a flashing colon, and AM or PM on the last display in 12-hour time.
@@ -207,7 +207,7 @@ When the displays are on:
 
 * Press power to start the screen saver.
 * Hold power to turn the displays off, until you hold it again or until the next time Display On turns them on.
-* Press mode to switch between the time, the date, the weather and the slide show.
+* Press mode to switch between the time, the date, the weather, the slide show and, if there are any, scenes.
 * Hold mode for a menu of clock faces, or of weather icons or slide shows when they're showing. Press left and right to move up and down the list, press mode to choose, or hold mode to close the menu without changing anything.
 
 <img src="menu.jpg" alt="The clock face menu on the clock's displays" width="400">
@@ -217,7 +217,7 @@ When the displays are off for the night (outside the Display On hours):
 * Press any button to show the displays for 10 seconds.
 * Hold power to turn the displays back on, until you hold it again or until the next time Display On turns them off.
 
-On the IPSTube, pressing power switches between the time, the date, the weather and the slide show, and holding it works as above.
+On the IPSTube, pressing power switches between the time, the date, the weather, the slide show and any scenes, and holding it works as above.
 
 ## Showing your own text
 

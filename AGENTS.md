@@ -1,0 +1,62 @@
+# Notes for coding agents
+
+A personal, **public** fork of judge2005/EleksTubeIPS for one clock: an IPSTube gen3 (ESP32-S3, 8 MB flash, no
+PSRAM, six 135x240 displays) in a tiki bar. The fork adds fixed slide show pictures, auto-switch and scenes.
+`docs/user-guide.md` says what the features do. `tiki_clock/` has the artwork, scenes and scene tools.
+
+## Rules from the owner
+
+- Ask before anything that writes to the clock (flashing, sending or deleting files, changing settings), naming the
+  exact action. Before flashing, save a full backup outside the repo and verify it.
+- Ask before pushing. `upstream` is pull only. Work on a branch and keep `main` the same as upstream.
+- Never commit flash backups, Wi-Fi details or API keys. The cartoon family artwork is fine to publish.
+- New features are off or neutral by default, so stock behaviour doesn't change.
+- Say what was tested on the real clock, what was only compiled or simulated, and what is a guess. Explain firmware
+  steps in plain language.
+
+## Build and flash
+
+    CI=1 pio run -e ipstube_gen3
+    esptool --chip esp32s3 -p PORT -b 921600 read-flash 0 0x800000 BACKUP.bin       # then verify-flash 0 BACKUP.bin
+    esptool --chip esp32s3 -p PORT -b 921600 write-flash 0x10000 .pio/build/ipstube_gen3/firmware.bin
+
+- Flash only the app, at 0x10000. That keeps the settings and files. `uploadfs` would erase every face and scene.
+- Editing `platformio.ini` makes PlatformIO wipe `.pio/build`, so keep a copy of any firmware you still need.
+- The clock is at `http://ipstubegen3.local`. It mustn't be exposed to the internet.
+
+## Things that aren't obvious
+
+- **Settings** are stored by position. New groups go last in `configSetRoot` (`src/main.cpp`), and existing groups
+  never change, or stored settings are lost. See `upgradeEEPROM()`.
+- **Web pages:** settings pages such as `clock.html` are built into the firmware, but `app.html` is in the file system,
+  so avoid changing it. `clock.html` has CRLF line endings. `node server.js` in `web` previews the pages.
+- **Display modes** are `IPSClock::TimeOrDate`. A new one also needs `updateDisplays()`, the buttons (`nextDisplay()`),
+  `autoSwitchDisplays()`, `clock.html` and `src/mqttBroker.cpp`.
+- **Memory:** there's one big buffer, `StaticSprite::output_buffer`. Drawing, scenes (it holds both GIFs' canvases) and
+  the weather's TLS all use it. Only draw from the clock task, holding `memMutex`.
+- **Uptime:** compare times as `millis() - then > gap`, so they survive the counter wrapping after 49 days.
+
+## Scenes
+
+- `src/GifDecoder.h` and `src/SceneEngine.h` (script and timeline) don't need the clock, so test them on a computer.
+  `src/ScenePlayer.cpp` connects them to the displays, files, settings and web server.
+- `tiki_clock/scene-previewer/timeline.mjs` plays by the same rules in a browser. Change both together, then run
+  `tiki_clock/scene-previewer/test/run.sh`, which compares every screen.
+- The script format, frame rates, sizes and how to redraw or send scenes are in `tiki_clock/scene-previewer/README.md`.
+
+Decisions:
+
+- At most two GIFs at once, and stills change 80 ms apart, because that's what the clock can draw in time.
+- Scenes are sent file by file rather than as a `.tar.gz`, which would need twice the space.
+- Auto-switch counts plays of a scene, not seconds, so a scene always finishes. The weather waits for a gap between scenes.
+- Half rate (6.25 frames a second) is the default for scenes, for space. The octopus gains the most from full rate.
+- Dial rotation was dropped, as faces can be changed by hand.
+
+`/scene_list` reports how playback is going: `slowest` (ms) and `late` (steps over 80 ms) for the latest play, and the
+lowest `stack` and `heap` seen. About 225 ms for `slowest` is normal, as a scene starts by drawing all six displays.
+
+## Open, as of 2026-12-27
+
+- Give the clock task more stack at the next flash (5000 bytes in `src/main.cpp`). It has had as little as 1.1 KB left.
+- Playback has only been watched for half an hour. Check `heap` and uptime after a day.
+- The weather key was refused (401), so updating the weather between scenes is untested on the clock.
