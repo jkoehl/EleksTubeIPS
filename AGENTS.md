@@ -61,8 +61,11 @@ lowest `stack` and `heap` seen. About 225 ms for `slowest` is normal, as a scene
 
 ## Open, as of 2026-12-27
 
-- Scene lights were flashed on 2026-12-27 and both scenes sent, but nobody has reported how they look on the clock yet.
-- That flash also gave the clock task 6144 bytes of stack, as 5000 had left as little as 1.1 KB, and the LED task 2048.
-  Check `stack` and `heap` in `/scene_list` once scenes have played.
-- Playback has only been watched for half an hour. Check `heap` and uptime after a day.
+- Scene lights were flashed on 2026-12-27 and both scenes play with them, but nobody has reported how they look yet.
+- Measured over four plays soon after that flash, with no errors: at least 3.1 KB of the clock task's stack spare (it now
+  has 6144 bytes; 5000 left 1.1 KB) and 105 KB of heap, steady over the last three. `slowest` was 220 to 226 ms. `late`
+  was 2 and 3 for `octopus-family-full`, and 4 for `beach-to-volcano-half`, or 8 when asking `/scene_list` every 2
+  seconds, so ask rarely. There's no figure for the volcano without lights to compare with.
+- The clock hasn't been watched for long. Check `heap`, `stack` and uptime after a day. The LED task's stack (2048 bytes)
+  isn't reported.
 - The weather key was refused (401), so updating the weather between scenes is untested on the clock.
