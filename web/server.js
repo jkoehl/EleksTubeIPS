@@ -24,6 +24,7 @@ app.use(function(req, res, next) {
     next();
 });
 
+app.get('/scene_list', (req, res) => res.json({ scenes: ['beach', 'volcano'], scene: state[1]['scene'] }));
 app.use(expressStaticGzip("src"));
 
 var uploadHandler = function (req, res) {
@@ -176,6 +177,9 @@ var state = {
 		'switch_date': 10,
 		'switch_weather': 10,
 		'switch_slides': 20,
+		'scene': 'beach',
+		'scene_order': 0,
+		'switch_scene': 1,
 		'set_icon_clock': 'Foo'
 	},
 	"2": {

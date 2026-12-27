@@ -29,6 +29,7 @@ IRAMPtrArray<const char*> MQTTBroker::displayStates {
     "Date",
     "Weather",
     "Slideshow",
+    "Scene",
     0
 };
 
@@ -250,7 +251,7 @@ void MQTTBroker::onMessage(const espMqttClientTypes::MessageProperties& properti
         } else if (strcmp(topic + topicIndex, brightnessTopic + 1) == 0) {
             setConfigNumber(IPSClock::getBrightnessConfig(), (const char*)mqttMessageBuffer, 10, 255);
         } else if (strcmp(topic + topicIndex, displayTopic + 1) == 0) {
-            setConfigNumber(IPSClock::getTimeOrDate(), (const char*)mqttMessageBuffer, IPSClock::TIME, IPSClock::SLIDE_SHOW);
+            setConfigNumber(IPSClock::getTimeOrDate(), (const char*)mqttMessageBuffer, IPSClock::TIME, IPSClock::SCENE);
         } else if (strcmp(topic + topicIndex, customDataTopic + 1) == 0) {
             IPSClock::setCustomData((const char*)mqttMessageBuffer);	// Ignored if it is too long
         } else if (strcmp(topic + topicIndex, backlightStateTopic + 1) == 0) {
@@ -677,8 +678,8 @@ bool MQTTBroker::sendHADiscoveryMessage() {
 
     doc["cmd_t"] = displayTopic;
     doc["stat_t"] = volatileStateTopic;
-    doc["val_tpl"] = "{% if value_json.display == 0 %}Time{% elif value_json.display == 1 %}Date{% elif value_json.display == 2 %}Weather{% elif value_json.display == 3 %}Slideshow{% endif %}";
-    doc["command_template"] = "{% if value == 'Time' %}0{% elif value == 'Date' %}1{% elif value == 'Weather' %}2{% elif value == 'Slideshow' %}3{% endif %}";
+    doc["val_tpl"] = "{% if value_json.display == 0 %}Time{% elif value_json.display == 1 %}Date{% elif value_json.display == 2 %}Weather{% elif value_json.display == 3 %}Slideshow{% elif value_json.display == 4 %}Scene{% endif %}";
+    doc["command_template"] = "{% if value == 'Time' %}0{% elif value == 'Date' %}1{% elif value == 'Weather' %}2{% elif value == 'Slideshow' %}3{% elif value == 'Scene' %}4{% endif %}";
 
     JsonArray optArray = doc["options"].to<JsonArray>();
     for (int i = 0; displayStates[i] != 0; i++) {

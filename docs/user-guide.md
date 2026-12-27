@@ -66,10 +66,11 @@ There's no Save button. A change takes effect on the clock straight away, and th
 
 <img src="ui/clock.webp" alt="The Clock page" width="400">
 
-* **Display** chooses what the clock shows: the **Time**, the **Date**, the **Weather** forecast or a **Slide Show** of pictures. The clock's mode button does the same.
+* **Display** chooses what the clock shows: the **Time**, the **Date**, the **Weather** forecast or a **Slide Show** of pictures, or a **Scene**. The clock's mode button does the same, and leaves out scenes if there aren't any on the clock.
 * **Cycle Time, Date, Weather** shows each of the time, the date and the weather for this many seconds, then moves on to the next. 0 turns it off. The weather is skipped if there's no OpenWeatherMap API key. A slide show isn't part of the cycle, and gives way to the time.
-* **Auto-switch** takes turns between the displays, with a time in seconds for each of **Time**, **Date**, **Weather** and **Slide Show**. 0 skips one, and the weather is also skipped if there's no OpenWeatherMap API key. If you choose one that's skipped, it's shown for a minute. While Auto-switch is on, it's used instead of Cycle Time, Date, Weather.
+* **Auto-switch** takes turns between the displays, with a time in seconds for each of **Time**, **Date**, **Weather** and **Slide Show**. 0 skips one, and the weather is also skipped if there's no OpenWeatherMap API key. If you choose one that's skipped, it's shown for a minute. A **Scene** has a number of times to play it instead, so it always gets to its end. While Auto-switch is on, it's used instead of Cycle Time, Date, Weather.
 * **Pictures** is shown when Display is Slide Show. **Random** changes a random display to a random picture every 10 seconds. **Fixed** keeps pictures 0 to 5 on the displays, in order from the left, such as for one scene across all six.
+* **Scenes** is shown when Display is Scene. A scene is a short story played across all six displays, with stills and up to two animations at once. **One scene** plays the one you choose over and over. **Take turns** plays each in turn, in alphabetical order. With Auto-switch, it plays the next one each time scenes come round. The weather is only updated between scenes, as it needs the same memory.
 * **Number of Digits**, **12/24 Hour** and **Leading Zero** are shown when Display is Time:
   * **Six** shows hours, minutes and seconds.
   * **Four AM/PM** shows hours and minutes, a flashing colon, and AM or PM on the last display in 12-hour time.
@@ -160,7 +161,7 @@ Topics start with `clock/<id>`, where `<id>` is the clock's **MQTT ID** from the
 | Topic | Payload |
 |---|---|
 | `clock/<id>/set/brightness` | 10 to 255 |
-| `clock/<id>/set/display` | 0 for the time, 1 the date, 2 the weather, 3 the slide show |
+| `clock/<id>/set/display` | 0 for the time, 1 the date, 2 the weather, 3 the slide show, 4 a scene |
 | `clock/<id>/set/screen_saver` | `ON` or `OFF` |
 | `clock/<id>/set/custom` | Up to six characters to show instead of the time, see [Showing your own text](#showing-your-own-text) |
 | `clock/<id>/set/backlight_state` | `ON` or `OFF` |

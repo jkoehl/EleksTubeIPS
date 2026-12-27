@@ -14,7 +14,9 @@ public:
         TIME = 0,
         DATE,
         WEATHER,
-        SLIDE_SHOW
+        SLIDE_SHOW,
+        SCENE,
+        DISPLAY_TYPES   // How many there are
     };
 
     enum Dimming {
@@ -63,6 +65,7 @@ public:
     static IntConfigItem& getSwitchDate() { static IntConfigItem switch_date("switch_date", 10); return switch_date; }
     static IntConfigItem& getSwitchWeather() { static IntConfigItem switch_weather("switch_weather", 10); return switch_weather; }
     static IntConfigItem& getSwitchSlides() { static IntConfigItem switch_slides("switch_slides", 20); return switch_slides; }
+    static IntConfigItem& getSwitchScene() { static IntConfigItem switch_scene("switch_scene", 1); return switch_scene; }	// Plays rather than seconds
     static uint16_t getSwitchSeconds(int timeOrDate);
     static bool setCustomData(const String &value);
 

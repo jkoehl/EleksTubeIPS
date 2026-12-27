@@ -31,7 +31,8 @@ bool IPSClock::setCustomData(const String &value) {
     return true;
 }
 
-// How many seconds auto-switch shows a display for, 0 if it's skipped. At most an hour.
+// How many seconds auto-switch shows a display for, or how many times it plays a scene. 0 if it's skipped. At
+// most an hour.
 uint16_t IPSClock::getSwitchSeconds(int timeOrDate) {
     int seconds = 0;
 
@@ -40,6 +41,7 @@ uint16_t IPSClock::getSwitchSeconds(int timeOrDate) {
         case DATE: seconds = getSwitchDate().value; break;
         case WEATHER: seconds = getSwitchWeather().value; break;
         case SLIDE_SHOW: seconds = getSwitchSlides().value; break;
+        case SCENE: seconds = constrain(getSwitchScene().value, 0, 100); break;
     }
 
     return constrain(seconds, 0, 3600);

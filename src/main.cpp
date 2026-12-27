@@ -44,6 +44,7 @@
 #include "IRAMPtrArray.h"
 #include "Uptime.h"
 #include "TLSArena.h"
+#include "ScenePlayer.h"
 #include "WiFiWatchdog.h"
 
 //#define DEBUG(...) { Serial.println(__VA_ARGS__); }
@@ -394,7 +395,7 @@ CompositeConfigItem passwordConfig("passwords", 0, passwordSet);
 // Settings added after 2.1.16. Number of LEDs.
 IntConfigItem ledCount("led_count", NUM_LEDS);
 
-// Auto-switch settings. They have to stay last, see upgradeEEPROM().
+// Auto-switch settings
 IRAMPtrArray<BaseConfigItem*> rotationSet {
 	&IPSClock::getAutoSwitch(),
 	&IPSClock::getSwitchTime(),
@@ -405,6 +406,16 @@ IRAMPtrArray<BaseConfigItem*> rotationSet {
 };
 
 CompositeConfigItem rotationConfig("rotation", 0, rotationSet);
+
+// Scene settings. New groups have to be added after all the others, see upgradeEEPROM().
+IRAMPtrArray<BaseConfigItem*> scenesSet {
+	&ScenePlayer::getScene(),
+	&ScenePlayer::getSceneOrder(),
+	&IPSClock::getSwitchScene(),
+	0
+};
+
+CompositeConfigItem scenesConfig("scenes", 0, scenesSet);
 
 // All configurations
 IRAMPtrArray<BaseConfigItem*> configSetRoot {
@@ -422,6 +433,7 @@ IRAMPtrArray<BaseConfigItem*> configSetRoot {
 	&passwordConfig,
 	&Backlights::getLEDCount(),
 	&rotationConfig,
+	&scenesConfig,
 	0
 };
 
@@ -543,6 +555,9 @@ unsigned long lastDisplayChange = 0;
 
 void onDisplayChanged(ConfigItem<int> &item) {
 	lastDisplayChange = millis();	// However it changed, show it for a whole cycle
+	if (item.value == IPSClock::SCENE) {
+		scenePlayer.visit();
+	}
 	tfts->invalidateAllDigits();
 
 	weather->redraw();
@@ -552,27 +567,35 @@ void onSlideTransitionChanged(ConfigItem<byte> &item) {
 	tfts->invalidateAllDigits();
 }
 
+void onSceneChanged(ConfigItem<String> &item) {
+	scenePlayer.restart();
+}
+
 void onAutoSwitchChanged(ConfigItem<bool> &item) {
 	lastDisplayChange = millis();	// Show the current display for its whole time first
 }
 
 // Moves on to the next display that has a time set, once this one has been shown for its own. One that's
 // skipped but was chosen with the button or in the web UI is shown for a minute. Like the display cycle,
-// it isn't saved. Custom text covers every display, so it waits for that to be cleared.
+// it isn't saved. Custom text covers every display, so it waits for that to be cleared. Scenes are counted in
+// plays instead, so they always get to their end.
 void autoSwitchDisplays() {
 	IntConfigItem &display = IPSClock::getTimeOrDate();
 	uint16_t seconds = IPSClock::getSwitchSeconds(display.value);
+	bool isScene = display.value == IPSClock::SCENE;
 	if (seconds == 0) {
-		seconds = 60;
+		seconds = isScene ? 1 : 60;
 	}
 
-	if (IPSClock::getCustomData().value.length() > 0 || millis() - lastDisplayChange < seconds * 1000UL) {
+	if (IPSClock::getCustomData().value.length() > 0
+			|| (isScene ? !scenePlayer.visitDone(seconds) : millis() - lastDisplayChange < seconds * 1000UL)) {
 		return;
 	}
 
-	for (int i = 1; i < 4; i++) {
-		int next = (display.value + i) % 4;
+	for (int i = 1; i < IPSClock::DISPLAY_TYPES; i++) {
+		int next = (display.value + i) % IPSClock::DISPLAY_TYPES;
 		if (IPSClock::getSwitchSeconds(next) == 0
+				|| (next == IPSClock::SCENE && !scenePlayer.available())
 				|| (next == IPSClock::WEATHER && WeatherService::getWeatherToken().value.length() == 0)) {
 			continue;
 		}
@@ -582,6 +605,16 @@ void autoSwitchDisplays() {
 		display.notify();
 		return;
 	}
+
+	if (isScene) {
+		scenePlayer.visit();	// Nothing else to show, so on with the next scene
+	}
+}
+
+// What pressing the button shows next. Scenes are left out if there aren't any.
+int nextDisplay(int display) {
+	int next = (display + 1) % IPSClock::DISPLAY_TYPES;
+	return next == IPSClock::SCENE && !scenePlayer.available() ? IPSClock::TIME : next;
 }
 
 // Moves on to the next of time, date and weather once the display has been shown for the cycle time.
@@ -683,7 +716,7 @@ void onButtonEvent(const Button *button, Button::Event evt) {
 				// ... or switching display modes. This *is* the mode button after all
 				IntConfigItem &dateOrTime = IPSClock::getTimeOrDate();
 
-				dateOrTime.value = (dateOrTime.value + 1) % 4;
+				dateOrTime.value = nextDisplay(dateOrTime.value);
 				dateOrTime.put();
 				broadcastUpdate(dateOrTime);
 				dateOrTime.notify();
@@ -704,7 +737,7 @@ void onButtonEvent(const Button *button, Button::Event evt) {
 		// If we only have the power button, it is more useful to cycle through the display modes
 		IntConfigItem &dateOrTime = IPSClock::getTimeOrDate();
 
-		dateOrTime.value = (dateOrTime.value + 1) % 4;
+		dateOrTime.value = nextDisplay(dateOrTime.value);
 		dateOrTime.put();
 		broadcastUpdate(dateOrTime);
 		dateOrTime.notify();
@@ -770,10 +803,26 @@ void runMatrixAnimation() {
 // images has, see ImageUnpacker
 volatile bool displayBufferLent = false;
 
+// Scenes keep what they're playing in the display buffer, and nothing else knows what they've left on the
+// displays. So stop the scene before anything else draws.
+void stopUnwantedScene() {
+	bool wanted = IPSClock::getTimeOrDate().value == IPSClock::SCENE
+		&& IPSClock::getCustomData().value.length() == 0
+		&& !menuDrawn
+		&& !screenSaver->isOn()
+		&& (ipsClock->clockOn() || ipsClock->getDimming() == IPSClock::DIM);
+
+	if (!wanted && scenePlayer.stop()) {
+		tfts->invalidateAllDigits();
+		weather->redraw();
+	}
+}
+
 // Everything that draws, which uses the display buffer. Only call it holding memMutex.
 void updateDisplays() {
 	if (displayBufferLent) {
 		displayBufferLent = false;
+		scenePlayer.restart();
 		tfts->invalidateAllDigits();
 		weather->redraw();
 		if (menuDrawn) {
@@ -788,7 +837,10 @@ void updateDisplays() {
 
 	if (tfts->checkStatus()) {
 		weather->redraw();	// To get rid of the status message
+		scenePlayer.restart();
 	}
+
+	stopUnwantedScene();
 
 	if (menuDrawn) {
 		return;
@@ -811,6 +863,7 @@ void updateDisplays() {
 		// Dim is still showing, so keeps cycling. Blank isn't, so waits for the displays to come on
 		if (ipsClock->clockOn() || (ipsClock->getDimming() == IPSClock::DIM)) {
 			cycleDisplays();
+			stopUnwantedScene();
 		}
 
 		tfts->setShowDigits(IPSClock::getTimeOrDate());
@@ -836,6 +889,18 @@ void updateDisplays() {
 					setDisplaysEnabled(false);
 				}
 				break;
+			case IPSClock::SCENE:
+				if (IPSClock::getCustomData().value.length() == 0) {
+					if (ipsClock->clockOn() || (ipsClock->getDimming() == IPSClock::DIM)) {
+						setDisplaysEnabled(true);
+						tfts->setDimming(ipsClock->getBrightness());
+						scenePlayer.loop();
+					} else {
+						setDisplaysEnabled(false);
+					}
+					break;
+				}
+				// drop through, for the custom text
 			case IPSClock::SLIDE_SHOW:
 				// drop through
 			default:
@@ -962,6 +1027,7 @@ void clockTaskFn(void *pArg) {
 	ipsClock->getTimeOrDate().setCallback(onDisplayChanged);
 	IPSClock::getSlideTransition().setCallback(onSlideTransitionChanged);
 	IPSClock::getAutoSwitch().setCallback(onAutoSwitchChanged);
+	ScenePlayer::getScene().setCallback(onSceneChanged);
 	ipsClock->getBrightnessConfig().setCallback(onBrightnessChanged);
 
 	*oldSlidesSet = slidesSet->value;
@@ -1084,6 +1150,7 @@ void weatherTaskFn(void *pArg) {
 
 			// Memory is an issue if the clock task decides to unpack a .gz.tar file
 			// and this task tries to retrieve the forecast at the same time.
+			scenePlayer.waitForGap();
 			xSemaphoreTake(memMutex, portMAX_DELAY);
 			// The displays aren't drawn while this holds memMutex, so TLS can have their buffer, the
 			// biggest block of memory the clock has. Transfers to the displays aren't DMA, so they've finished.
@@ -1100,6 +1167,7 @@ void weatherTaskFn(void *pArg) {
 				displayBufferLent = true;
 			}
 			xSemaphoreGive(memMutex);
+			scenePlayer.gapOver();
 			weather->redraw();	// Even a failed update can have changed part of the forecast
 			if (!gotWeather) {
 				DEBUG("Failed to get weather");
@@ -1865,6 +1933,7 @@ void ledCountHandler(AsyncWebServerRequest *request) {
 }
 
 void configureWebServer() {
+	scenePlayer.configure(server);
 	server->on("/led_count", HTTP_GET, ledCountHandler);
 
 	// Before serveStatic(), which would find the copies in the filesystem
@@ -2028,9 +2097,9 @@ void redrawMenu() {
 	tfts->getSprite().pushSprite(0, 0);
 }
 
-// The display cycle and auto-switch are shown on the clock page, but stored apart from the other clock settings
+// The display cycle, auto-switch and scenes are shown on the clock page, but stored apart from the other clock settings
 String clockCallback() {
-	return "\"display_cycle\":" + IPSClock::getDisplayCycle().toJSON() + "," + rotationConfig.toJSON(true);
+	return "\"display_cycle\":" + IPSClock::getDisplayCycle().toJSON() + "," + rotationConfig.toJSON(true) + "," + scenesConfig.toJSON(true);
 }
 
 // The MQTT page is sent everything but the password, and only whether there is one

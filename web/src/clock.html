@@ -18,14 +18,16 @@
 			</div>
 			<div class="dispInline">
 				<fieldset data-role="controlgroup" data-type="horizontal" data-mini="true" id="display_type">
-					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);setVisibility('slides_options', this, ['3']);" type="radio" name="time_or_date" id="display_time" value="0">
+					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);setVisibility('slides_options', this, ['3']);setVisibility('scene_options', this, ['4']);" type="radio" name="time_or_date" id="display_time" value="0">
 					<label for="display_time">Time</label>
-					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);setVisibility('slides_options', this, ['3']);" type="radio" name="time_or_date" id="display_date" value="1">
+					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);setVisibility('slides_options', this, ['3']);setVisibility('scene_options', this, ['4']);" type="radio" name="time_or_date" id="display_date" value="1">
 					<label for="display_date">Date</label>
-					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);setVisibility('slides_options', this, ['3']);" type="radio" name="time_or_date" id="display_weather" value="2">
+					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);setVisibility('slides_options', this, ['3']);setVisibility('scene_options', this, ['4']);" type="radio" name="time_or_date" id="display_weather" value="2">
 					<label for="display_weather">Weather</label>
-					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);setVisibility('slides_options', this, ['3']);" type="radio" name="time_or_date" id="display_slides" value="3">
+					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);setVisibility('slides_options', this, ['3']);setVisibility('scene_options', this, ['4']);" type="radio" name="time_or_date" id="display_slides" value="3">
 					<label for="display_slides">Slide Show</label>
+					<input onchange="elementChange(this);setVisibility('time_container', this, ['0']);setVisibility('date_container', this, ['1']);setVisibility('slides_options', this, ['3']);setVisibility('scene_options', this, ['4']);" type="radio" name="time_or_date" id="display_scene" value="4">
+					<label for="display_scene">Scene</label>
 				</fieldset>
 			</div>
 			<div class="clearFloats"></div>
@@ -47,7 +49,7 @@
 			</div>
 			<div class="clearFloats"></div>
 			<div id="switch_options" style="display: none;">
-				<p class="hint">Seconds on each display, 0 to skip it. Weather is also skipped without an API key.</p>
+				<p class="hint">Seconds on each display, 0 to skip it. A scene is always played to its end. Weather is also skipped without an API key.</p>
 					<label for="switch_time">Time</label>
 					<input onchange="elementChange(this)" type="number" name="switch_time" id="switch_time" min="0" max="3600" step="1" data-mini="true">
 					<label for="switch_date">Date</label>
@@ -56,6 +58,8 @@
 					<input onchange="elementChange(this)" type="number" name="switch_weather" id="switch_weather" min="0" max="3600" step="1" data-mini="true">
 					<label for="switch_slides">Slide Show</label>
 					<input onchange="elementChange(this)" type="number" name="switch_slides" id="switch_slides" min="0" max="3600" step="1" data-mini="true">
+					<label for="switch_scene">Scene <span class="unit">(times to play it)</span></label>
+					<input onchange="elementChange(this)" type="number" name="switch_scene" id="switch_scene" min="0" max="100" step="1" data-mini="true">
 			</div>
 			<div id="slides_options" style="display: none;">
 				<div class="clearFloats"></div>
@@ -70,6 +74,44 @@
 						<label for="slides_fixed">Fixed</label>
 					</fieldset>
 				</div>
+			</div>
+			<div id="scene_options" style="display: none;">
+				<div class="clearFloats"></div>
+				<div class="dispInlineLabel">
+					<label for="scene_order_choice">Scenes</label>
+				</div>
+				<div class="dispInline">
+					<fieldset data-role="controlgroup" data-type="horizontal" data-mini="true" id="scene_order_choice">
+						<input onchange="elementChange(this);setVisibility('scene_choice', this, ['0']);" type="radio" name="scene_order" id="scene_order_one" value="0">
+						<label for="scene_order_one">One scene</label>
+						<input onchange="elementChange(this);setVisibility('scene_choice', this, ['0']);" type="radio" name="scene_order" id="scene_order_turns" value="1">
+						<label for="scene_order_turns">Take turns</label>
+					</fieldset>
+				</div>
+				<div id="scene_choice">
+					<div class="clearFloats"></div>
+					<div class="dispInlineLabel">
+						<label for="scene">Scene to play</label>
+					</div>
+					<div class="dispInline">
+						<select onchange="if (this.selectedIndex < 0 && this.options.length) { this.selectedIndex = 0; $(this).selectmenu('refresh'); } elementChange(this)" type="picklist" id="scene" data-mini="true" data-native-menu="true"></select>
+					</div>
+				</div>
+				<script>
+					// The settings only say which scene was chosen, so ask which there are
+					$.getJSON("/scene_list?names=1", function (list) {
+						var select = $("#scene").empty();
+						if (list.scenes.length == 0) {
+							select.append($("<option>").val("").text("None on the clock yet"));
+						}
+						list.scenes.forEach(function (name) {
+							select.append($("<option>").val(name).text(name));
+						});
+						// Without a choice, or if it's gone, the clock plays the first
+						select.val(list.scenes.indexOf(list.scene) >= 0 ? list.scene : list.scenes[0] || "");
+						try { select.selectmenu("refresh", true); } catch (ex) { }	// Not styled yet, which will use these
+					});
+				</script>
 			</div>
 			<div id="time_container" style="display: none;">
 				<div class="clearFloats"></div>
