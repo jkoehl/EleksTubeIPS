@@ -1,0 +1,51 @@
+name Beach to volcano
+length 33.5
+
+# A sunny day. The shark and the pineapple jam while the hippo surfs.
+0      tube 1  play beach-party.gif loop
+0      tube 2  play hippo-surf.gif loop
+0      tube 3  show octopus-day.png
+0      tube 4  show tiki-day.png
+0      tube 5  show lava-day.png
+0      tube 6  show volcano-day.png
+
+# The fun moves right: the octopus, under water with only its drink showing, comes up to play.
+7      tube 1  finish
+7.68   tube 3  play octopus-play.gif once
+11     tube 2  finish
+
+# The tiki sees trouble coming, and the octopus goes back under.
+11.52  tube 4  play tiki-dusk.gif once
+12.48  tube 3  play octopus-hide.gif once
+
+# The sky darkens everywhere, in two steps.
+13.9   tube 6  show volcano-dusk.png
+13.9   tube 5  show lava-dusk.png
+13.9   tube 2  show hippo-dusk.png
+13.9   tube 1  show beach-dusk.png
+15.6   tube 6  show volcano-night.png
+15.6   tube 5  show lava-night.png
+15.6   tube 2  show hippo-night.png
+15.6   tube 1  show beach-night.png
+
+# The volcano erupts, and the lava runs left from tube 6 into tube 5.
+17.28  tube 6  play volcano-erupts.gif once
+17.28  tube 5  play lava-arrives.gif once
+21.28  tube 6  play volcano-rages.gif loop
+21.28  tube 5  play lava-flows.gif loop
+30     tube 5  finish
+30     tube 6  finish
+
+# Dawn, and round again.
+31.2   tube 6  show volcano-dusk.png
+31.2   tube 5  show lava-dusk.png
+31.2   tube 4  show tiki-dusk.png
+31.2   tube 3  show octopus-dusk.png
+31.2   tube 2  show hippo-dusk.png
+31.2   tube 1  show beach-dusk.png
+32.3   tube 6  show volcano-day.png
+32.3   tube 5  show lava-day.png
+32.3   tube 4  show tiki-day.png
+32.3   tube 3  show octopus-day.png
+32.3   tube 2  show hippo-day.png
+32.3   tube 1  show beach-day.png

@@ -30,16 +30,30 @@ The load figures are calculated for 40 MHz screens and leave out reading and dec
 
 ## The scenes here
 
-Both are at half rate, 6.25 frames a second, so that they fit on the clock together. To change the artwork, edit
-the script and run it from the `source` folder. It needs Playwright, Pillow, Google Chrome, ffmpeg and gifsicle.
+There are two scenes, each at two frame rates. To change the artwork, edit the script and run it from the `source`
+folder. It needs Playwright, Pillow, Google Chrome, ffmpeg and gifsicle.
 
-`beach-to-volcano-half` is drawn by `../source/scene_beach.py`:
+| Folder | Frames a second | Size on the clock |
+|---|---|---|
+| `beach-to-volcano` | 12.5 | 3.08 MB |
+| `beach-to-volcano-half` | 6.25 | 1.84 MB |
+| `octopus-family-full` | 12.5 | 3.12 MB |
+| `octopus-family` | 6.25 | 1.76 MB |
 
-    python3 scene_beach.py /tmp/beach --half
-    ../scene-previewer/pack_scene.sh /tmp/beach ../scene-previewer/scenes/beach-to-volcano-half 6.25
+An 8 MB clock has room for both scenes at half rate. With only two clock faces and no slide show, one of them can
+be at the full rate. `octopus-family-full` is compressed a little more than the others so that it fits.
 
-`octopus-family` is drawn by `../source/scene_octopus.py`, which moves the artwork in `fam.py`:
+The beach is drawn by `../source/scene_beach.py`:
 
+    python3 scene_beach.py /tmp/beach
+    ../scene-previewer/pack_scene.sh /tmp/beach ../scene-previewer/scenes/beach-to-volcano 12.5
+    python3 scene_beach.py /tmp/beach-half --half
+    ../scene-previewer/pack_scene.sh /tmp/beach-half ../scene-previewer/scenes/beach-to-volcano-half 6.25
+
+The octopus is drawn by `../source/scene_octopus.py`, which moves the artwork in `fam.py`:
+
+    python3 scene_octopus.py /tmp/octopus-full --full
+    ../scene-previewer/pack_scene.sh /tmp/octopus-full ../scene-previewer/scenes/octopus-family-full 12.5 55
     python3 scene_octopus.py /tmp/octopus
     ../scene-previewer/pack_scene.sh /tmp/octopus ../scene-previewer/scenes/octopus-family 6.25
 

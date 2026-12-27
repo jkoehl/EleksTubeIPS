@@ -1,7 +1,7 @@
 """Draws the "octopus family" scene for scene-previewer, by moving the family album's own artwork (fam.py).
 Run from this folder:
-    python3 scene_octopus.py OUTDIR [--test] [piece ...]      frames go to OUTDIR/piece/000.png
-Needs Playwright and Pillow, and uses the installed Google Chrome. 6.25 frames a second."""
+    python3 scene_octopus.py OUTDIR [--full] [--test] [piece ...]      frames go to OUTDIR/piece/000.png
+Needs Playwright and Pillow, and uses the installed Google Chrome. 6.25 frames a second, or 12.5 with --full."""
 import sys, os, io, re, math, random, asyncio, itertools
 from PIL import Image
 FPS = 6.25
@@ -132,7 +132,7 @@ def picture(panel, pose=None, look=-1, shut=0, beside=None):
         else: out += re.sub(r'url\(#(b|mo|pc|om)\)', lambda z: f'url(#{cur[z[1]]})', q)
     return defs.replace('viewBox="0 0 1080 1920"', f'viewBox="{panel*P0} 0 1080 1920"')+purple(out)+'</svg>'
 
-# ---- What happens to each of them. Numbers are frames, 6.25 a second
+# ---- What happens to each of them. Numbers are frames, 6.25 a second. With --full there are halves too
 N = 48
 def key(i, *ks):
     if i <= ks[0][0]: return ks[0][1]
@@ -164,13 +164,15 @@ def adult1(i):
                 tip=math.sin(i*.75)*key(i, (3,0), (8,1), (38,1), (44,0)), splash=i*.13 if 11 <= i <= 34 else None, juice='#6fe3c6')
 def adult2(i):
     # Shaken like a cocktail until the glasses hang off, held up for a look, and dropped along with the other one
-    k = key(i, (5,0), (8,1), (20,1), (23,0)); s = 1 if i % 2 else -1
+    k = key(i, (5,0), (8,1), (20,1), (23,0)); s = -math.cos(math.pi*i)     # From side to side every frame
     m = ('oh', key(i, (3,0), (6,1))) if i < 8 else ('wobble', 1) if i < 22 else ('yell', key(i, (36,1), (42,0)))
     return dict(dx=62*s*k, rot=5*s*k+key(i, (22,0), (25,9), (29,-9), (34,5), (42,0)), dy=key(i, (3,0), (7,-50), (21,-40), (24,-150), (28,-150), (32,150), (35,140), (39,-30), (43,0)), head=-7*s*k+key(i, (24,0), (28,-6), (33,6), (40,0)),
                 mouth=m[0], open=m[1], wide=key(i, (3,0), (6,1), (32,1), (37,0)), shades=key(i, (8,0), (20,78), (35,78), (39,0)), tilt=key(i, (8,0), (20,17), (35,17), (39,0)),
                 wave=30*s*k+wavy(i, (24, 38)), tip=math.sin(i*.9)*key(i, (3,0), (8,1), (38,1), (44,0)), splash=i*.17 if 8 <= i <= 30 else None, juice='#ff9a3c')
 NE = 10
-def eyes_at(i): return key(i, (1,-1), (3,-.55), (5,.55), (7,1)), [0, 0, 0, .45, 1, 1, .5, 0, 0, 0][i]
+def eyes_at(i):
+    lids = [0, 0, 0, .45, 1, 1, .5, 0, 0, 0, 0]; k = int(i)
+    return key(i, (1,-1), (3,-.55), (5,.55), (7,1)), lids[k]+(lids[k+1]-lids[k])*(i-k)
 def glance(panel, back):
     def f(i): look, shut = eyes_at(i); return picture(panel, look=-look if back else look, shut=shut)
     return f
@@ -192,11 +194,11 @@ async def shoot(jobs):
         await b.close()
 if __name__ == '__main__':
     out, want = sys.argv[1], sys.argv[2:]
-    test, album = '--test' in want, '--album' in want; want = [w for w in want if w[:2] != '--']
+    test, album, rate = '--test' in want, '--album' in want, 2 if '--full' in want else 1; want = [w for w in want if w[:2] != '--']
     jobs = []
     for n, (count, f) in PIECES.items():
         if want and n not in want: continue
-        for i in (range(0, count, 4 if count > NE else 1) if test else range(count)): jobs.append((f'{out}/{n}/{i:03d}.png', lambda f=f, i=i: f(i)))
+        for i in (range(0, count*rate, 4 if count > NE else 1) if test else range(count*rate)): jobs.append((f'{out}/{n}/{i:03d}.png', lambda f=f, i=i: f(i/rate)))
     if not want or 'stills' in want: jobs += [(f'{out}/stills/{n}.png', f) for n, f in STILLS.items()]
     if album: jobs += [(f'{out}/album/{n}.png', f) for n, f in ALBUM.items()]
     asyncio.run(shoot(jobs))

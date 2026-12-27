@@ -1,0 +1,23 @@
+# Drawn by source/scene_octopus.py
+name Octopus family (full rate)
+length 21
+
+# The octopus has its eye on the kids, and gives them a ride.
+0     tube 1  play kid-1.gif once
+0     tube 2  play kid-2.gif once
+0     tube 3  show octopus-left.png
+0     tube 4  show octopus-right.png
+0     tube 5  show parent-1.png
+0     tube 6  show parent-2.png
+
+# It blinks, and looks over at the parents...
+8.2   tube 3  play eye-left-to-right.gif once
+8.2   tube 4  play eye-right-to-right.gif once
+
+# ...who get theirs.
+10.2  tube 5  play parent-1.gif once
+10.2  tube 6  play parent-2.gif once
+
+# Then back to the kids, and round again.
+18.4  tube 3  play eye-left-to-left.gif once
+18.4  tube 4  play eye-right-to-left.gif once
