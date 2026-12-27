@@ -14,7 +14,7 @@ length 33.5
 7.68   tube 3  play octopus-play.gif once
 11     tube 2  finish
 
-# The tiki sees trouble coming, and the octopus goes back under.
+# The tiki shouts its torches alight, one at 12.96 and one at 13.92. It sees trouble coming, and the octopus goes back under.
 11.52  tube 4  play tiki-dusk.gif once
 12.48  tube 3  play octopus-hide.gif once
 
@@ -33,6 +33,12 @@ length 33.5
 17.28  tube 5  play lava-arrives.gif once
 21.28  tube 6  play volcano-rages.gif loop
 21.28  tube 5  play lava-flows.gif loop
+# The blast blows the torches out. Both GIFs are busy, so these are stills.
+18.9   tube 4  show tiki-blown-1.png
+19.06  tube 4  show tiki-blown-2.png
+19.22  tube 4  show tiki-blown-3.png
+19.7   tube 4  show tiki-blown-4.png
+
 30     tube 5  finish
 30     tube 6  finish
 
@@ -52,8 +58,10 @@ length 33.5
 
 # The lights go from sunshine to dusk to night, then the lava's glow spreads left from the volcano.
 0      lights all    ffc060 70%
-13.9   lights all    ff5018 45% fade 1.5
-15.6   lights all    1828a0 25% fade 1.5
+13.9   lights 1-3    ff5018 45% fade 1.5
+13.9   lights 5-6    ff5018 45% fade 1.5
+15.6   lights 1-3    1828a0 25% fade 1.5
+15.6   lights 5-6    1828a0 25% fade 1.5
 17.28  lights 6      ff2000 100% fade 0.3 flicker
 18.2   lights 5      ff3000 85% fade 2 flicker
 21.28  lights 4      ff3000 45% fade 3 flicker
@@ -61,3 +69,19 @@ length 33.5
 30     lights 4-6    ff3000 35% fade 1.2
 31.2   lights all    ff7030 45% fade 1
 32.3   lights all    ffc060 70% fade 1.1
+
+# The light by the tiki drops with the sun, then jumps up as each torch catches, and swings between yellow and red.
+12.3   lights 4      ff5018 25% fade 0.5
+12.96  lights 4      ffc030 90% fade 0.15 flicker
+13.5   lights 4      ff4a10 65% fade 0.35 flicker
+13.92  lights 4      ffd040 100% fade 0.15 flicker
+14.6   lights 4      ff3808 80% fade 0.4 flicker
+15.3   lights 4      ffb020 90% fade 0.3 flicker
+16     lights 4      ff3808 85% fade 0.4 flicker
+16.7   lights 4      ffc030 95% fade 0.3 flicker
+17.4   lights 4      ff3808 85% fade 0.4 flicker
+18.1   lights 4      ffb020 90% fade 0.3 flicker
+
+# The blast: a flare, then dark until the lava's glow gets there.
+18.9   lights 4      ff3808 60% fade 0.1 flicker
+19.06  lights 4      1828a0 10% fade 0.2

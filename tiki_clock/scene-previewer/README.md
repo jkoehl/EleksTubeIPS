@@ -50,8 +50,8 @@ folder. It needs Playwright, Pillow, Google Chrome, ffmpeg and gifsicle.
 
 | Folder | Frames a second | Size on the clock |
 |---|---|---|
-| `beach-to-volcano` | 12.5 | 3.08 MB |
-| `beach-to-volcano-half` | 6.25 | 1.84 MB |
+| `beach-to-volcano` | 12.5 | 3.15 MB |
+| `beach-to-volcano-half` | 6.25 | 1.88 MB |
 | `octopus-family-full` | 12.5 | 3.12 MB |
 | `octopus-family` | 6.25 | 1.76 MB |
 
@@ -64,6 +64,9 @@ The beach is drawn by `../source/scene_beach.py`:
     ../scene-previewer/pack_scene.sh /tmp/beach ../scene-previewer/scenes/beach-to-volcano 12.5
     python3 scene_beach.py /tmp/beach-half --half
     ../scene-previewer/pack_scene.sh /tmp/beach-half ../scene-previewer/scenes/beach-to-volcano-half 6.25
+
+At half rate, `tiki-dusk` is packed by itself with a compression of 75, and `octopus-play` and `octopus-hide` with 55,
+so that the scene fits next to `octopus-family-full`. The torches are blown out by four stills, as the volcano and its lava are using both GIFs.
 
 The octopus is drawn by `../source/scene_octopus.py`, which moves the artwork in `fam.py`:
 

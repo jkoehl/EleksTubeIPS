@@ -79,11 +79,29 @@ def octopus(t, d=0, duck=0, up=1):
 
 # ---- Tube 4: the tiki sees it coming
 _a = open('anim.py').read(); _t = _a[_a.index('def tiki(t):'):_a.index('def embers')]
-_t = _t.replace('def tiki(t):', 'def tiki2(t,OP,LK,BL):').replace("op=.5+.5*math.sin(TAU*(2*t)-math.pi/2); op=max(0,op)**.7", 'op=OP').replace('bl=1 if not(.44<t<.56) else max(.08,abs(t-.5)/.06)', 'bl=BL').replace('look=26*S(t)', 'look=LK')
-assert 'op=OP' in _t and 'look=LK' in _t and 'bl=BL' in _t
+_t = _t.replace('def tiki(t):', 'def tiki2(t,OP,LK,BL):').replace("op=.5+.5*math.sin(TAU*(2*t)-math.pi/2); op=max(0,op)**.7", 'op=OP').replace('bl=1 if not(.44<t<.56) else max(.08,abs(t-.5)/.06)', 'bl=BL').replace('look=26*S(t)', 'look=LK').replace('{fl}{m}', '{LEAN(fl)}{m}')
+assert 'op=OP' in _t and 'look=LK' in _t and 'bl=BL' in _t and 'LEAN(fl)' in _t
+WIND = 0        # Degrees that flames lean to the left
+def LEAN(g, x=540, y=455): return f'<g transform="translate({x},{y}) skewX({WIND}) translate({-x},{-y})">{g}</g>' if WIND else g
+def torch3(x, t, p, lit, spark=None):
+    # lit is the size of the flame, 0 for none. spark runs 0 to 1 as it catches.
+    o = f'<circle cx="{x}" cy="900" r="{(170+18*S(t,3,p))*min(1.35,lit):.0f}" fill="#ffd84a" opacity="{.45*min(1,lit):.2f}"/>' if lit else ''
+    o += f'<path d="M{x-17} 1060h34V1920h-34z" fill="#8a4a1a" {K}/><path d="M{x-30} 975Q{x-22} 915 {x} 905Q{x+22} 915 {x+30} 975z" fill="#3a2418" {K}/>'
+    if lit: o += LEAN(flame(x, 985, 96*min(1.25, .4+.6*lit), 270*lit, t, p), x, 985)
+    o += f'<path d="M{x-62} 960H{x+62}L{x+36} 1110H{x-36}z" fill="#c9702c" {K}/><path d="M{x-52} 1010H{x+52}M{x-44} 1060H{x+44}" stroke="#ffd27a" stroke-width="13"/>'
+    if spark is not None:
+        for k in range(9):
+            a = math.pi*(k+.5)/9; r = 70+300*spark
+            o += f'<circle cx="{x+r*math.cos(a):.0f}" cy="{930-r*math.sin(a)*1.1+120*spark*spark:.0f}" r="{24*(1-spark)+3:.0f}" fill="{["#fff4b0","#ffb52b","#ff7a1a"][k%3]}"/>'
+    return o
+CATCH = {88: 3/12, 992: 5/12}      # When each torch lights: on the tiki's second and third shouts
+def lighting(u, x):
+    q = (u-CATCH[x])/.085
+    if q < 0: return 0, None
+    return 1.6*sm(0, .3, q)-.6*sm(.4, 1, q), q if q < 1 else None
 exec(_t)
 def tikidusk(u, d, calm=False):
-    # u runs 0 to 1 once: happy chanting, a look to the right, then a long yell
+    # u runs 0 to 1 once: happy chanting that lights the torches, a look to the right, then a long yell
     t = 3*u
     scare = 0 if calm else sm(.52, .66, u)
     op = (max(0, .5-.5*math.cos(TAU*2*t))**.7*.75)*(1-sm(.42, .5, u))+scare*(.88+.12*S(u, 14))
@@ -91,7 +109,24 @@ def tikidusk(u, d, calm=False):
     bl = max(.1, abs(u-.47)/.018) if abs(u-.47) < .018 else 1
     sh = 9*scare*S(u, 24)
     body_ = f'<g transform="translate({sh:.1f},-55)">{tiki2(t, op, look, bl)}</g>'
-    return sky(d)+DEEP+waves(t, 1)+PALMS+dark(d, .66)+sand(t)+dark(d, .22)+glow(d, o=.75)+torch2(88, t, .1)+torch2(992, t, .6)+body_+embers(t)+TH
+    return sky(d)+DEEP+waves(t, 1)+PALMS+dark(d, .66)+sand(t)+dark(d, .22)+glow(d, o=.75)+torch3(88, t, .1, *lighting(u, 88))+torch3(992, t, .6, *lighting(u, 992))+body_+embers(t)+TH
+# The volcano's blast comes from the right and blows the torches out. Both GIFs are busy by then, so it's four stills.
+def smoke(x, blown):
+    o = ''
+    for k in range(5):
+        cx, cy = (x-60-95*k, 930-18*k-14*(k%2)) if blown else (x+(26 if k%2 else -22), 890-82*k)
+        o += f'<circle cx="{cx}" cy="{cy}" r="{(34+9*k) if blown else (24+7*k)}" fill="#b9a3c4" stroke="#2a1838" stroke-width="7" opacity="{.85-.13*k:.2f}"/>'
+    return o
+def tikiblown(n):
+    global WIND
+    WIND, lit, tilt, op, bl, look = [(48, .95, -5, .9, 1, 36), (66, .45, -9, .5, .1, 0), (58, 0, -6, .15, .1, 0), (0, 0, 0, .3, 1, -36)][n]
+    body_ = f'<g transform="translate(0,-55) rotate({tilt},540,1810)">{tiki2(0, op, look, bl)}</g>'
+    o = sky(1)+DEEP+waves(0, 1)+PALMS+dark(1, .66)+sand(0)+dark(1, .22)+glow(1, o=.95 if n < 2 else .75)
+    o += torch3(88, 0, .1, lit)+torch3(992, 0, .6, lit)+body_
+    if not lit: o += smoke(88, n == 2)+smoke(992, n == 2)
+    if n < 3: o += ''.join(f'<path d="M{x} {y}q-{w//2} -26 -{w} 0" fill="none" stroke="#ffe9c0" stroke-width="13" stroke-linecap="round" opacity=".75"/>' for x, y, w in ((1040, 560, 300), (420, 640, 280), (1000, 1290, 220), (300, 1400, 240), (760, 470, 260)))
+    WIND = 0
+    return o+TH
 
 # ---- Tube 6, the volcano, and tube 5, its lava: p is a 2.4 second phase, f how far the lava has come, e the strength of the eruption
 _v = open('volcano.py').read(); exec(_v[_v.index("V='M10"):_v.index('rr=random')])
@@ -234,6 +269,7 @@ DRAW = {'beach': lambda D: beach(0, D), 'hippo': lambda D: surf(0, D), 'octopus'
         'volcano': lambda D: volcano(-NB/NL, D), 'lava': lambda D: lavaflow(-NB/NL, D)}
 # The octopus and the tiki don't need a night picture, their GIFs end in the dark
 STILLS = {f'{n}-{w}': (lambda n=n, D=D: DRAW[n](D)) for w, D in (('day', 0), ('dusk', .5), ('night', 1)) for n in DRAW if not (D == 1 and n in ('octopus', 'tiki'))}
+STILLS.update({f'tiki-blown-{k+1}': (lambda k=k: tikiblown(k)) for k in range(4)})
 
 async def shoot(jobs):
     async with async_playwright() as p:
