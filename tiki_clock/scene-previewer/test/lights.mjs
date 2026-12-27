@@ -9,12 +9,13 @@ const where = ['all', 'tubes', 'under', '1', '6', '1-6', '2-4', '5-5'];
 const change = at => `${at} lights ${pick(where)} ${rnd(1 << 24).toString(16).padStart(6, '0')} ${rnd(101)}%${pick(['', ` fade ${rnd(4000) / 1000}`])}${pick(['', ' flicker', ' pulse'])}\n`;
 const good = Array.from({ length: 200 }, () => start + '0 lights all 102030 50%\n' + Array.from({ length: rnd(40) }, () => change(rnd(11900) / 1000)).join(''));
 good.push(start, start + '0 lights tubes ffffff 100%\n0 lights under ffffff 100%\n', start + '0 lights all ffffff 100% fade 60\n');
+good.push(start + 'climax 7.5\nwarning 9020ff\n', start + 'climax 12\n');
 const ok = '0 lights all ff8000 50%\n';
 const bad = ['0 lights all', '0 lights all ff8000', '0 lights all ff80 50%', '0 lights all ff800g 50%', '0 lights all #ff8000 50%', '0 lights all ff8000 50',
   '0 lights all ff8000 101%', '0 lights all ff8000 -1%', '0 lights 7 ff8000 50%', '0 lights 0 ff8000 50%', '0 lights 4-2 ff8000 50%', '0 lights 1- ff8000 50%',
   '0 lights all ff8000 50% fade', '0 lights all ff8000 50% fade x', '0 lights all ff8000 50% fade 61', '0 lights all ff8000 50% blink',
   '0 lights all ff8000 50% flicker fade 1', '0 lights all ff8000 50% fade 1 pulse more', '0 lights all ff8000 50% fade 1 pulse 2 3 4', 'x lights all ff8000 50%']
-  .map(l => start + ok + l + '\n').concat(start + '0 lights 1-5 ff8000 50%\n', start + '1 lights all ff8000 50%\n', start + ok.repeat(65));
+  .map(l => start + ok + l + '\n').concat(['climax', 'climax x', 'climax 12.1', 'climax 1 2', 'warning', 'warning red', 'warning #ff0000', 'warning ff0000 50%'].map(l => start + l + '\n'), start + '0 lights 1-5 ff8000 50%\n', start + '1 lights all ff8000 50%\n', start + ok.repeat(65));
 const scripts = [...good, ...bad];
 const played = execFileSync(process.argv[2], { input: scripts.map(s => s + '=\n').join(''), maxBuffer: 1e9 }).toString().split('\n');
 let wrong = 0;

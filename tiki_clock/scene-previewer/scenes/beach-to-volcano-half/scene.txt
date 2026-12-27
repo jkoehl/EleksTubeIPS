@@ -1,5 +1,7 @@
 name Beach to volcano (half rate)
 length 33.5
+climax 17.28     # The eruption
+warning ff2000
 
 # A sunny day. The shark and the pineapple jam while the hippo surfs.
 0      tube 1  play beach-party.gif loop

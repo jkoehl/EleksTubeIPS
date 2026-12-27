@@ -7,7 +7,7 @@ const SPI_HZ = 40e6;
 export const sendMs = area => area * 16 / SPI_HZ * 1000;
 
 export function parse(text) {
-  const scene = { name: '', length: 0, events: [], lights: [], errors: [] };
+  const scene = { name: '', length: 0, climax: 0, warning: 'ffa000', events: [], lights: [], errors: [] };
   text.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.replace(/#.*/, '').trim();
     if (!line) return;
@@ -15,6 +15,8 @@ export function parse(text) {
     let m;
     if ((m = line.match(/^name\s+(.+)$/i))) { scene.name = m[1]; return; }
     if ((m = line.match(/^length\s+(\d+(?:\.\d+)?)$/i))) { scene.length = Math.round(m[1] * 1000); return; }
+    if ((m = line.match(/^climax\s+(\d+(?:\.\d+)?)$/i))) { scene.climax = Math.round(m[1] * 1000); return; }
+    if ((m = line.match(/^warning\s+([0-9a-f]{6})$/i))) { scene.warning = m[1].toLowerCase(); return; }
     if ((m = line.match(/^(\d+(?:\.\d+)?)\s+lights\s+(.*)$/i))) {
       const at = Math.round(m[1] * 1000);
       m = m[2].toLowerCase().match(/^(all|tubes|under|[1-6](?:-[1-6])?)\s+([0-9a-f]{6})\s+(\d{1,3})%(?:\s+fade\s+(\d+(?:\.\d+)?))?(?:\s+(flicker|pulse))?$/);
@@ -39,6 +41,7 @@ export function parse(text) {
   });
   if (!scene.length) scene.errors.push('Add a "length" line, in seconds');
   for (const e of [...scene.events, ...scene.lights]) if (scene.length && e.at >= scene.length) scene.errors.push(`Line ${e.line}: starts after the scene ends`);
+  if (scene.climax > scene.length) scene.errors.push('The climax is after the scene ends');
   scene.events.sort((a, b) => a.at - b.at || a.line - b.line);
   scene.lights.sort((a, b) => a.at - b.at || a.line - b.line);
   if (scene.lights.length > MAX_LIGHTS) scene.errors.push(`There are more than ${MAX_LIGHTS} "lights" lines`);

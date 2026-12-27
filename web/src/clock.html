@@ -61,6 +61,49 @@
 					<label for="switch_scene">Scene <span class="unit">(times to play it)</span></label>
 					<input onchange="elementChange(this)" type="number" name="switch_scene" id="switch_scene" min="0" max="100" step="1" data-mini="true">
 			</div>
+			<div class="clearFloats"></div>
+			<div class="dispInlineLabel">
+				<label for="scene_every_choice">Scene Times</label>
+			</div>
+			<div class="dispInline">
+				<fieldset data-role="controlgroup" data-type="horizontal" data-mini="true" id="scene_every_choice">
+					<input onchange="elementChange(this);setVisibility('scene_times_options', this, ['60', '30', '15', '10']);setVisibility('scene_between_choice', this, ['30', '15', '10']);" type="radio" name="scene_every" id="scene_every_0" value="0">
+					<label for="scene_every_0">Off</label>
+					<input onchange="elementChange(this);setVisibility('scene_times_options', this, ['60', '30', '15', '10']);setVisibility('scene_between_choice', this, ['30', '15', '10']);" type="radio" name="scene_every" id="scene_every_60" value="60">
+					<label for="scene_every_60">Hour</label>
+					<input onchange="elementChange(this);setVisibility('scene_times_options', this, ['60', '30', '15', '10']);setVisibility('scene_between_choice', this, ['30', '15', '10']);" type="radio" name="scene_every" id="scene_every_30" value="30">
+					<label for="scene_every_30">Half hour</label>
+					<input onchange="elementChange(this);setVisibility('scene_times_options', this, ['60', '30', '15', '10']);setVisibility('scene_between_choice', this, ['30', '15', '10']);" type="radio" name="scene_every" id="scene_every_15" value="15">
+					<label for="scene_every_15">15 min</label>
+					<input onchange="elementChange(this);setVisibility('scene_times_options', this, ['60', '30', '15', '10']);setVisibility('scene_between_choice', this, ['30', '15', '10']);" type="radio" name="scene_every" id="scene_every_10" value="10">
+					<label for="scene_every_10">10 min</label>
+				</fieldset>
+			</div>
+			<div class="clearFloats"></div>
+			<div id="scene_times_options" style="display: none;">
+				<p class="hint">Every hour, half hour, 15 or 10 minutes, a scene is shown, then the clock goes back to what it was showing. Auto-switch leaves scenes out. During the warning, the lights pulse and the tubes change to the scene one by one.</p>
+					<div class="clearFloats"></div>
+					<div class="dispInlineLabel">
+						<label for="scene_hour">On the hour</label>
+					</div>
+					<div class="dispInline">
+						<select onchange="if (this.selectedIndex < 0 && this.options.length) { this.selectedIndex = 0; $(this).selectmenu('refresh'); } elementChange(this)" type="picklist" id="scene_hour" data-mini="true" data-native-menu="true"></select>
+					</div>
+				<div id="scene_between_choice">
+					<div class="clearFloats"></div>
+					<div class="dispInlineLabel">
+						<label for="scene_between">In between</label>
+					</div>
+					<div class="dispInline">
+						<select onchange="if (this.selectedIndex < 0 && this.options.length) { this.selectedIndex = 0; $(this).selectmenu('refresh'); } elementChange(this)" type="picklist" id="scene_between" data-mini="true" data-native-menu="true"></select>
+					</div>
+				</div>
+				<div class="clearFloats"></div>
+				<label for="scene_warning">Warning <span class="unit">(seconds before the scene, 0 = off)</span></label>
+				<input onchange="throttleElementChange(this, 100)" type="range" data-highlight="true" name="scene_warning" id="scene_warning" min="0" max="300" step="5" value="60">
+				<label for="scene_replays">Replays <span class="unit">(for latecomers, 0 = shown once)</span></label>
+				<input onchange="throttleElementChange(this, 100)" type="range" data-highlight="true" name="scene_replays" id="scene_replays" min="0" max="9" value="1">
+			</div>
 			<div id="slides_options" style="display: none;">
 				<div class="clearFloats"></div>
 				<div class="dispInlineLabel">
@@ -98,18 +141,23 @@
 					</div>
 				</div>
 				<script>
-					// The settings only say which scene was chosen, so ask which there are
+					// The settings only say which scenes were chosen, so ask which there are
 					$.getJSON("/scene_list?names=1", function (list) {
-						var select = $("#scene").empty();
-						if (list.scenes.length == 0) {
-							select.append($("<option>").val("").text("None on the clock yet"));
+						function fill(id, first, chosen) {
+							var select = $("#" + id).empty();
+							if (first) {
+								select.append($("<option>").val("").text(first));
+							}
+							list.scenes.forEach(function (name) {
+								select.append($("<option>").val(name).text(name));
+							});
+							// Without a choice, or if it's gone, the first
+							select.val(list.scenes.indexOf(chosen) >= 0 ? chosen : first ? "" : list.scenes[0]);
+							try { select.selectmenu("refresh", true); } catch (ex) { }	// Not styled yet, which will use these
 						}
-						list.scenes.forEach(function (name) {
-							select.append($("<option>").val(name).text(name));
-						});
-						// Without a choice, or if it's gone, the clock plays the first
-						select.val(list.scenes.indexOf(list.scene) >= 0 ? list.scene : list.scenes[0] || "");
-						try { select.selectmenu("refresh", true); } catch (ex) { }	// Not styled yet, which will use these
+						fill("scene", list.scenes.length == 0 ? "None on the clock yet" : "", list.scene);
+						fill("scene_hour", "Take turns", list.scene_hour);
+						fill("scene_between", "Take turns", list.scene_between);
 					});
 				</script>
 			</div>

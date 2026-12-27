@@ -45,6 +45,7 @@
 #include "Uptime.h"
 #include "TLSArena.h"
 #include "ScenePlayer.h"
+#include "SceneTimes.h"
 #include "WiFiWatchdog.h"
 
 //#define DEBUG(...) { Serial.println(__VA_ARGS__); }
@@ -407,7 +408,7 @@ IRAMPtrArray<BaseConfigItem*> rotationSet {
 
 CompositeConfigItem rotationConfig("rotation", 0, rotationSet);
 
-// Scene settings. New groups have to be added after all the others, see upgradeEEPROM().
+// Scene settings
 IRAMPtrArray<BaseConfigItem*> scenesSet {
 	&ScenePlayer::getScene(),
 	&ScenePlayer::getSceneOrder(),
@@ -416,6 +417,18 @@ IRAMPtrArray<BaseConfigItem*> scenesSet {
 };
 
 CompositeConfigItem scenesConfig("scenes", 0, scenesSet);
+
+// Scenes at set times. New groups have to be added after all the others, see upgradeEEPROM().
+IRAMPtrArray<BaseConfigItem*> sceneTimesSet {
+	&ScenePlayer::getSceneEvery(),
+	&ScenePlayer::getSceneHour(),
+	&ScenePlayer::getSceneBetween(),
+	&ScenePlayer::getSceneWarning(),
+	&ScenePlayer::getSceneReplays(),
+	0
+};
+
+CompositeConfigItem sceneTimesConfig("scene_times", 0, sceneTimesSet);
 
 // All configurations
 IRAMPtrArray<BaseConfigItem*> configSetRoot {
@@ -434,6 +447,7 @@ IRAMPtrArray<BaseConfigItem*> configSetRoot {
 	&Backlights::getLEDCount(),
 	&rotationConfig,
 	&scenesConfig,
+	&sceneTimesConfig,
 	0
 };
 
@@ -552,12 +566,14 @@ void onMatrixHueChanged(ConfigItem<int> &item) {
 }
 
 unsigned long lastDisplayChange = 0;
+bool sceneShow = false;	// While a scene plays because of its set time
 
 void onDisplayChanged(ConfigItem<int> &item) {
 	lastDisplayChange = millis();	// However it changed, show it for a whole cycle
 	if (item.value == IPSClock::SCENE) {
 		scenePlayer.visit();
 	}
+	tfts->setCaption(SECONDS_ONES, "", false, false);	// It's only for the time, see showCaption()
 	tfts->invalidateAllDigits();
 
 	weather->redraw();
@@ -571,6 +587,10 @@ void onSceneChanged(ConfigItem<String> &item) {
 	scenePlayer.restart();
 }
 
+void onShowSceneChanged(ConfigItem<String> &item) {
+	scenePlayer.showsChanged();
+}
+
 void onAutoSwitchChanged(ConfigItem<bool> &item) {
 	lastDisplayChange = millis();	// Show the current display for its whole time first
 }
@@ -578,7 +598,7 @@ void onAutoSwitchChanged(ConfigItem<bool> &item) {
 // Moves on to the next display that has a time set, once this one has been shown for its own. One that's
 // skipped but was chosen with the button or in the web UI is shown for a minute. Like the display cycle,
 // it isn't saved. Custom text covers every display, so it waits for that to be cleared. Scenes are counted in
-// plays instead, so they always get to their end.
+// plays instead, so they always get to their end. If they have set times, they're left out here.
 void autoSwitchDisplays() {
 	IntConfigItem &display = IPSClock::getTimeOrDate();
 	uint16_t seconds = IPSClock::getSwitchSeconds(display.value);
@@ -595,7 +615,7 @@ void autoSwitchDisplays() {
 	for (int i = 1; i < IPSClock::DISPLAY_TYPES; i++) {
 		int next = (display.value + i) % IPSClock::DISPLAY_TYPES;
 		if (IPSClock::getSwitchSeconds(next) == 0
-				|| (next == IPSClock::SCENE && !scenePlayer.available())
+				|| (next == IPSClock::SCENE && (SceneTimes::valid(ScenePlayer::getSceneEvery().value) || !scenePlayer.available()))
 				|| (next == IPSClock::WEATHER && WeatherService::getWeatherToken().value.length() == 0)) {
 			continue;
 		}
@@ -621,6 +641,10 @@ int nextDisplay(int display) {
 // Weather is skipped without an API key. The display isn't saved, so the flash isn't written every
 // few seconds, and after a restart the clock starts on the one chosen last.
 void cycleDisplays() {
+	if (sceneShow) {
+		return;	// See updateSceneTimes()
+	}
+
 	if (IPSClock::getAutoSwitch().value) {
 		autoSwitchDisplays();
 		return;
@@ -818,6 +842,137 @@ void stopUnwantedScene() {
 	}
 }
 
+bool timeKnown() {
+#ifndef NO_RTC
+	return timeSync->initialized() || rtcTimeSync->initialized();
+#else
+	return timeSync->initialized();
+#endif
+}
+
+// Puts back the displays that were showing how the scene starts
+void stopWarning() {
+	if (scenePlayer.endWarning()) {
+		tfts->invalidateAllDigits();
+		weather->redraw();
+	}
+}
+
+// With four digits, the last tube shows AM or PM. It also says when the next show is, then counts down to it.
+void showCaption(const SceneTimes &times, SceneTimes::Step step) {
+	char text[24] = "";
+	int hour = times.showHour();
+	if (IPSClock::getHourFormat().value) {
+		hour = (hour + 11) % 12 + 1;
+	}
+	unsigned seconds = (times.untilStart() + 999) / 1000;
+
+	if (step == SceneTimes::NOTHING) {
+		snprintf(text, sizeof(text), "Next Show: %d:%02d", hour, times.showMinute());
+	} else if (seconds >= 60) {
+		snprintf(text, sizeof(text), "%u:%02u", seconds / 60, seconds % 60);
+	} else {
+		snprintf(text, sizeof(text), "%u", seconds);
+	}
+	tfts->setCaption(SECONDS_ONES, text, step == SceneTimes::NOTHING);
+}
+
+// Plays a scene at set times, such as on the hour, after a warning, see ScenePlayer::warn(). Then the clock goes
+// back to what it was showing. Like auto-switch, it doesn't save the display. Nothing is shown while the
+// displays are off or dimmed for the night, or over the menu or custom text.
+void updateSceneTimes() {
+	static const int32_t KEEP_WEATHER_AWAY = 45000;	// ms, as the scene can't start while it's fetched
+	static SceneTimes times;
+	static uint32_t checked = 0;
+	static int displayBefore = IPSClock::TIME;
+	static bool saverWasOn = false;	// The screen saver makes way, then comes back
+
+	IntConfigItem &display = IPSClock::getTimeOrDate();
+	uint8_t every = ScenePlayer::getSceneEvery().value;
+	bool possible = ipsClock->clockOn() && !menuDrawn && IPSClock::getCustomData().value.length() == 0;
+
+	if (sceneShow) {
+		bool chosen = display.value != IPSClock::SCENE;	// Someone wants to see something else
+		bool done = scenePlayer.visitDone(1 + constrain(ScenePlayer::getSceneReplays().value, 0, 9));
+		if (possible && !chosen && !done) {
+			if (screenSaver->isOn()) {
+				screenSaver->reset();
+				saverWasOn = true;
+			}
+			return;
+		}
+
+		sceneShow = false;
+		scenePlayer.endShow();
+		scenePlayer.expectShow(false);
+		if (!chosen) {
+			display.value = displayBefore;
+			broadcastUpdate(display);
+			display.notify();
+			if (possible && saverWasOn) {
+				screenSaver->start();
+			}
+		}
+		saverWasOn = false;
+		return;
+	}
+
+	if (!SceneTimes::valid(every) || !possible || !timeKnown() || !scenePlayer.showsReady()) {
+		stopWarning();
+		tfts->setCaption(SECONDS_ONES, "");
+		scenePlayer.expectShow(false);
+		saverWasOn = false;
+		return;
+	}
+
+	if (millis() - checked < 50) {
+		return;	// Getting the local time is relatively slow
+	}
+	checked = millis();
+
+	struct tm now;
+	suseconds_t uSec;
+	timeSync->getLocalTime(&now, &uSec);
+	uint32_t warning = constrain(ScenePlayer::getSceneWarning().value, 0, 300) * 1000;
+	SceneTimes::Step step = times.check(now.tm_hour, (now.tm_min * 60 + now.tm_sec) * 1000 + uSec / 1000, every,
+		scenePlayer.getClimaxes(), warning);
+	int which = times.onHour() ? 0 : 1;
+
+	// Not one that would be cut short by the displays going off
+	bool goingOff = IPSClock::onAtHour(now.tm_hour) && !IPSClock::onAtHour(times.showHour());
+	if (goingOff) {
+		step = SceneTimes::NOTHING;
+	}
+	bool captioned = warning > 0 && display.value == IPSClock::TIME && IPSClock::getFourDigitDisplay().value == IPSClock::FOUR;
+	if (step != SceneTimes::START) {	// The scene takes over then
+		if (captioned && !goingOff && times.untilStart() > 0) {
+			showCaption(times, step);
+		} else {
+			tfts->setCaption(SECONDS_ONES, "");
+		}
+	}
+	scenePlayer.expectShow(step == SceneTimes::START || (times.untilStart() > 0 && times.untilStart() < KEEP_WEATHER_AWAY));
+
+	if (step != SceneTimes::NOTHING && screenSaver->isOn()) {
+		screenSaver->reset();
+		saverWasOn = true;
+	}
+
+	if (step == SceneTimes::START) {
+		displayBefore = display.value;
+		sceneShow = true;
+		scenePlayer.startShow(which);
+		display.value = IPSClock::SCENE;
+		broadcastUpdate(display);
+		display.notify();
+	} else if (step == SceneTimes::WARN && display.value != IPSClock::SCENE) {
+		setDisplaysEnabled(true);	// The screen saver may have turned them off
+		scenePlayer.warn(which, times.untilStart(), warning, captioned);
+	} else {
+		stopWarning();
+	}
+}
+
 // Everything that draws, which uses the display buffer. Only call it holding memMutex.
 void updateDisplays() {
 	if (displayBufferLent) {
@@ -838,8 +993,10 @@ void updateDisplays() {
 	if (tfts->checkStatus()) {
 		weather->redraw();	// To get rid of the status message
 		scenePlayer.restart();
+		scenePlayer.redrawWarning();
 	}
 
+	updateSceneTimes();
 	stopUnwantedScene();
 
 	if (menuDrawn) {
@@ -1028,6 +1185,8 @@ void clockTaskFn(void *pArg) {
 	IPSClock::getSlideTransition().setCallback(onSlideTransitionChanged);
 	IPSClock::getAutoSwitch().setCallback(onAutoSwitchChanged);
 	ScenePlayer::getScene().setCallback(onSceneChanged);
+	ScenePlayer::getSceneHour().setCallback(onShowSceneChanged);
+	ScenePlayer::getSceneBetween().setCallback(onShowSceneChanged);
 	ipsClock->getBrightnessConfig().setCallback(onBrightnessChanged);
 
 	*oldSlidesSet = slidesSet->value;
@@ -2099,7 +2258,7 @@ void redrawMenu() {
 
 // The display cycle, auto-switch and scenes are shown on the clock page, but stored apart from the other clock settings
 String clockCallback() {
-	return "\"display_cycle\":" + IPSClock::getDisplayCycle().toJSON() + "," + rotationConfig.toJSON(true) + "," + scenesConfig.toJSON(true);
+	return "\"display_cycle\":" + IPSClock::getDisplayCycle().toJSON() + "," + rotationConfig.toJSON(true) + "," + scenesConfig.toJSON(true) + "," + sceneTimesConfig.toJSON(true);
 }
 
 // The MQTT page is sent everything but the password, and only whether there is one

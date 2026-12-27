@@ -8,8 +8,10 @@ t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 build="c++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=all -I../../../src"
 $build play_scene.cpp -o "$t/play" & play=$!
 $build lights.cpp -o "$t/lights" & lights=$!
+$build times.cpp -o "$t/times" & times=$!
 python3 ../send_scene.py --pack-only "$t/packed" "$@"
-wait $play; wait $lights
+wait $play; wait $lights; wait $times
+"$t/times"
 # All at once, as they don't depend on each other
 jobs=
 node lights.mjs "$t/lights" & jobs="$jobs $!"

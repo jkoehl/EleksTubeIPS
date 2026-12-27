@@ -18,6 +18,8 @@
 //   9.5  tube 3  freeze              stop right away
 //   0    lights all  ffc870 70%      every LED, as a color in hex and a brightness
 //   5    lights 5-6  ff2000 100% fade 1.5 flicker    behind and below tubes 5 and 6. Or pulse
+//   climax 17.3                     its big moment, which is what's on the hour if it's shown at set times
+//   warning ff2000                  the color of the lights before that, instead of amber
 // Lights can also be tubes, for all those behind the tubes, or under, for all those underneath.
 // Tube 1 is the leftmost. What a GIF showed last stays there. Two GIFs can play at once. Stills that change
 // at the same time go one after another, so they don't hold up the GIFs.
@@ -51,7 +53,8 @@ public:
     io = sceneIO;
     count = next = 0;
     lightCount = nextLight = 0;
-    length = 0;
+    length = climax = 0;
+    warning = 0xffa000;
     for (int i = 0; i < 2; i++) {
       players[i].tube = NONE;
       players[i].canvas = canvas + i * WIDTH * HEIGHT;
@@ -67,6 +70,7 @@ public:
       if (!parse(line)) return "script error";
     }
     if (length == 0) return "no length";
+    if (climax > length) return "script error";
 
     std::stable_sort(events, events + count, [](const Event &a, const Event &b) { return a.at < b.at; });
     uint32_t still = 0;
@@ -91,6 +95,8 @@ public:
   bool hasLights() { return lightCount > 0; }
 
   uint32_t getLength() { return length; }
+  uint32_t getClimax() { return climax; }   // ms from the start
+  uint32_t getWarning() { return warning; } // 0xrrggbb
 
   // Does whatever is due at t, in ms from the start of the scene. Call it often. Returns NULL, or what went wrong.
   const char *tick(uint32_t t) {
@@ -105,6 +111,17 @@ public:
 
     for (Player &player : players) {
       if (player.tube != NONE && t >= player.due) step(player);
+    }
+    return error;
+  }
+
+  // Shows what's on a tube when the scene starts, without playing it. For before the first tick().
+  const char *drawOpening(uint8_t tube) {
+    for (int i = 0; i < count && events[i].at == 0; i++) {
+      if (events[i].tube != tube || events[i].file == NULL) continue;
+      Event event = events[i];
+      event.action = SHOW;    // Of a GIF, that's its first frame
+      start(event);
     }
     return error;
   }
@@ -130,7 +147,7 @@ private:
 
   SceneIO *io;
   const char *error = NULL;
-  uint32_t length;
+  uint32_t length, climax, warning;
   int count, next;
   Event events[MAX_EVENTS];
   int lightCount, nextLight;
@@ -161,6 +178,12 @@ private:
     return true;
   }
 
+  static bool hexColor(const char *text, uint32_t &color) {
+    if (strlen(text) != 6 || strspn(text, "0123456789abcdef") != 6) return false;
+    color = strtoul(text, NULL, 16);
+    return true;
+  }
+
   // The zones for all, tubes, under, 3 or 3-5. 0 if it's none of them.
   static uint16_t lightZones(const char *where) {
     if (strcmp(where, "all") == 0) return SceneLights::ALL_ZONES;
@@ -184,8 +207,8 @@ private:
     change.effect = LightChange::STEADY;
     if (!seconds(words[0], change.at) || change.zones == 0) return false;
 
-    if (strlen(words[3]) != 6 || strspn(words[3], "0123456789abcdef") != 6) return false;
-    uint32_t color = strtoul(words[3], NULL, 16);
+    uint32_t color;
+    if (!hexColor(words[3], color)) return false;
     for (int c = 0; c < 3; c++) change.rgb[c] = color >> (16 - 8 * c);
 
     size_t digits = strspn(words[4], "0123456789");
@@ -217,6 +240,8 @@ private:
     }
     if (n == 0 || strcmp(words[0], "name") == 0) return true;
     if (strcmp(words[0], "length") == 0) return n == 2 && seconds(words[1], length);
+    if (strcmp(words[0], "climax") == 0) return n == 2 && seconds(words[1], climax);
+    if (strcmp(words[0], "warning") == 0) return n == 2 && hexColor(words[1], warning);
 
     if (n > 1 && strcmp(words[1], "lights") == 0) return parseLights(words, n);
 

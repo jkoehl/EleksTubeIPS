@@ -44,8 +44,13 @@ int main(int argc, char **argv) {
   std::vector<uint8_t> canvas(SceneEngine::CANVAS_BYTES);
   auto engine = std::make_unique<SceneEngine>();
   const char *problem = engine->load(&script[0], displays.get(), canvas.data());
+  // How it starts can be shown before it does, a tube at a time, and has to look the same
+  for (int tube = 5; !problem && tube >= 0; tube--) problem = engine->drawOpening(tube);
+  std::vector<uint8_t> opening((uint8_t*)displays->pixels, (uint8_t*)displays->pixels + sizeof(displays->pixels));
+  memset(displays->pixels, 0, sizeof(displays->pixels));
   for (uint32_t ms = 0; !problem && ms < engine->getLength(); ms += 10) {
     problem = engine->tick(ms);
+    if (ms == 0 && !problem && memcmp(opening.data(), displays->pixels, opening.size()) != 0) problem = "the opening is different";
     if (ms % 80 != 40) continue;
     fwrite(displays->pixels, 1, sizeof(displays->pixels), out);
     uint8_t colors[SceneLights::ZONES][3];

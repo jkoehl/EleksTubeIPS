@@ -139,6 +139,8 @@ def main():
         for f in packed:
             if re.search(r"^\S+ lights ", (f / "scene.txt").read_text(), re.M) and not info.get("lights"):
                 die(f"{f.name} has lights, which the clock's firmware is too old for. Nothing was changed.")
+            if re.search(r"^(climax|warning) ", (f / "scene.txt").read_text(), re.M) and not info.get("climax"):
+                die(f"{f.name} has a climax or a warning, which the clock's firmware is too old for. Nothing was changed.")
         need = sum(map(stored, packed))
         sizes = dict(zip(info["scenes"], info["sizes"]))
         for f in packed:

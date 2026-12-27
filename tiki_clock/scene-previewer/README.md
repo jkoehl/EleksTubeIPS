@@ -40,6 +40,16 @@ A scene can also set the LEDs behind the tubes and under the clock:
 - The LEDs page's Brightness and the clock's dimming still apply, and its Dark pattern keeps the LEDs off. Home
   Assistant's backlight control overrides scenes. Very bright scenes are dimmed to limit the current to about 1 A.
 
+### Set times
+
+The clock can show scenes at set times, such as on the hour, after a warning. Two optional lines are for that:
+
+    climax 17.28       # seconds into the scene. This moment is at the set time, rather than the start
+    warning ff2000     # the color the LEDs pulse in beforehand, instead of amber
+
+During the warning, the tubes change one by one to what they show at time 0. The clock needs firmware with Scene Times,
+as older firmware refuses these lines. The previewer checks them but doesn't show the warning.
+
 "Checks" lists anything that breaks these rules, and any GIF that starts with a visible jump.
 The load figures are calculated for 40 MHz screens and leave out reading and decoding time.
 

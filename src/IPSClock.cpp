@@ -52,6 +52,14 @@ void IPSClock::init() {
     oldClockFace = getClockFace().value;
 }
 
+bool IPSClock::onAtHour(int hour) {
+    uint8_t from = getDisplayOn().value, to = getDisplayOff().value;
+    if (from == to) {
+        return true;
+    }
+    return from < to ? hour >= from && hour < to : hour >= from || hour < to;
+}
+
 /*
  * Works out whether the display schedule says the clock should be on. Getting the local time
  * is relatively slow and clockOn() is called a lot, including by the LED task which has very
@@ -73,12 +81,7 @@ void IPSClock::updateSchedule() {
 		on = true;
 	} else if (pTimeSync) {
         pTimeSync->getLocalTime(&now, &uSec);
-
-        if (getDisplayOn().value < getDisplayOff().value) {
-            on = now.tm_hour >= getDisplayOn().value && now.tm_hour < getDisplayOff().value;
-        } else if (getDisplayOn().value > getDisplayOff().value) {
-            on = !(now.tm_hour >= getDisplayOff().value && now.tm_hour < getDisplayOn().value);
-        }
+        on = onAtHour(now.tm_hour);
     }
 
     scheduledOn = on;

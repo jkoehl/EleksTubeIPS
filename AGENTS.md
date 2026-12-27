@@ -48,11 +48,18 @@ PSRAM, six 135x240 displays) in a tiki bar. The fork adds fixed slide show pictu
 - The clock task starts each change of the lights, and the LEDs' own task works out the fades, so drawing can't hold
   them up. They stay as they are between plays, and `ScenePlayer::stop()` gives them back to the usual pattern.
 
+- `src/SceneTimes.h` works out when shows at set times start, and `updateSceneTimes()` in `src/main.cpp` runs them. It
+  mustn't be held up by the weather, so `ScenePlayer::waitForGap()` also waits while a show is near.
+- Tubes that show the warning's pictures are "covered" (`TFTs::setCovered()`), so digits and the weather leave them alone.
+  The "Next Show" notice and the countdown are captions that `TFTs::showDigit()` draws over the AM/PM picture.
+- Anything that reads a scene's files has to call `ScenePlayer::borrow()` first, so they aren't deleted meanwhile.
+
 Decisions:
 
 - At most two GIFs at once, and stills change 80 ms apart, because that's what the clock can draw in time.
 - Scenes are sent file by file rather than as a `.tar.gz`, which would need twice the space.
 - Auto-switch counts plays of a scene, not seconds, so a scene always finishes. The weather waits for a gap between scenes.
+- With set times on, auto-switch leaves scenes out, so they stay an event. A show more than 5 seconds late is left out.
 - Half rate (6.25 frames a second) is the default for scenes, for space. The octopus gains the most from full rate.
 - Dial rotation was dropped, as faces can be changed by hand.
 
@@ -61,6 +68,14 @@ lowest `stack` and `heap` seen. About 225 ms for `slowest` is normal, as a scene
 
 ## Open, as of 2026-12-27
 
+- Scene Times (warning, set times, replays) was flashed on 2026-12-27, with both scenes sent again for their `climax` and
+  `warning` lines. One show was followed over the web socket: the beach played twice and the clock went back to the time.
+  Its end puts the eruption within about half a second of the set time. `slowest` 225 ms, `late` 3, 3.1 KB of stack and
+  103 KB of heap. Nobody has reported yet how the warning looks, or whether changing a tube makes the clock stutter.
+- The "Next Show" notice and countdown over AM/PM were flashed later the same day. The next show started within 0.2
+  seconds of when it should, with 3.1 KB of stack and 104 KB of heap. The
+  owner has seen "Next Show" follow a change to the set times.
+- The clock was flashed once more before the push, so it has the same firmware as this branch.
 - Scene lights were flashed on 2026-12-27 and both scenes play with them, but nobody has reported how they look yet.
 - Measured over four plays soon after that flash, with no errors: at least 3.1 KB of the clock task's stack spare (it now
   has 6144 bytes; 5000 left 1.1 KB) and 105 KB of heap, steady over the last three. `slowest` was 220 to 226 ms. `late`

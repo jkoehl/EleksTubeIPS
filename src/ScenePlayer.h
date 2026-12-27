@@ -19,6 +19,13 @@ public:
   static StringConfigItem& getScene() { static StringConfigItem scene("scene", 25, ""); return scene; }   // Empty for the first there is
   static ByteConfigItem& getSceneOrder() { static ByteConfigItem scene_order("scene_order", ONE_SCENE); return scene_order; }
 
+  // Shows at set times. The scenes are empty to take turns.
+  static ByteConfigItem& getSceneEvery() { static ByteConfigItem scene_every("scene_every", 0); return scene_every; }    // Minutes, see SceneTimes, or 0 for none
+  static StringConfigItem& getSceneHour() { static StringConfigItem scene_hour("scene_hour", 25, ""); return scene_hour; }    // On the hour
+  static StringConfigItem& getSceneBetween() { static StringConfigItem scene_between("scene_between", 25, ""); return scene_between; }    // At the other times
+  static IntConfigItem& getSceneWarning() { static IntConfigItem scene_warning("scene_warning", 60); return scene_warning; }    // Seconds of lights before a show
+  static ByteConfigItem& getSceneReplays() { static ByteConfigItem scene_replays("scene_replays", 1); return scene_replays; }    // After the first time
+
   void configure(AsyncWebServer *server);
 
   // For the clock task. They use the display buffer, so only call them holding memMutex.
@@ -27,6 +34,19 @@ public:
   bool available();         // Whether there are any scenes
   // Whether this visit to the scenes has shown enough, or there's nothing that can be shown
   bool visitDone(uint8_t plays);
+
+  // Shows at set times, see updateSceneTimes(). Index 0 is the show on the hour, and 1 those in between.
+  bool showsReady();        // Looks up the scenes if need be. False if there are none, or they're being sent.
+  const uint32_t *getClimaxes() { return climaxes; }
+  // The lights pulse, and one tube after another changes to how the scene starts, the last of them just before it
+  // It's given the ms until the show and of the whole warning. With keepLast, the rightmost tube doesn't
+  // change, as it has the countdown.
+  void warn(int which, uint32_t left, uint32_t all, bool keepLast);
+  void redrawWarning() { opened = 0; }    // Something else drew over it
+  bool endWarning();        // True if the displays need drawing again
+  void startShow(int which);    // Then change the display to scenes, or call visit() if it's that already
+  void endShow();
+  void expectShow(bool soon) { showSoon = soon; }   // Keeps the weather from holding it up
 
   // For any task. What they ask for is done by loop().
   void visit() { visiting = true; }         // The display changed to scenes, or it's time for the next one
@@ -38,6 +58,7 @@ public:
 
   // The weather needs the display buffer and most of the memory, so it waits for a gap between scenes
   void waitForGap();
+  void showsChanged() { showsStale = true; }    // A setting for them
   void gapOver() { gapWanted = false; }
 
 private:
@@ -51,8 +72,11 @@ private:
   void changeLights(const LightChange &change) override;
 
   void begin();
+  bool borrow();
   bool endPlay();
   void releaseLights();
+  const char *load(const char *scene);
+  void unload();
   void fail(const char *why);
   void flush();
   bool held();
@@ -75,7 +99,17 @@ private:
   SceneLights lights;
   bool lightsOn = false;
 
+  std::atomic<bool> showsStale{true}, showSoon{false};
+
   // Only used by the clock task
+  char shows[2][32] = {"", ""};             // The next scene for each kind of show
+  uint32_t climaxes[2] = {0, 0};
+  uint32_t warnings[2] = {0, 0};            // Colors
+  uint8_t warned = 0;                       // 1 for a warning, 2 once it's nearly time
+  uint8_t covered = 0;                      // A bit for each display that's done, as in TFTs
+  uint8_t opened = 0;                       // A bit for each tube that has changed
+  char show[32] = "";                       // What to play instead of the chosen scene during a show
+  char lastShow[32] = "";
   SceneEngine *engine = NULL;
   char *script = NULL;
   char name[32] = "";                       // The scene that's playing, or played last

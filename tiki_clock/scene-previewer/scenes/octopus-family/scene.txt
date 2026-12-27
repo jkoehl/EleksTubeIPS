@@ -1,6 +1,7 @@
 # Drawn by source/scene_octopus.py
 name Octopus family
 length 28.4
+warning 9020ff
 
 # The octopus is asleep. The kids' GIFs are only started to show their first frame.
 0     tube 1  play kid-1.gif once

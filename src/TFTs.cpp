@@ -737,11 +737,53 @@ void TFTs::setDigit(uint8_t digit, const char *name, show_t show) {
   }
 }
 
+void TFTs::setCaption(uint8_t digit, const char *text, bool notice, bool draw) {
+  if (strcmp(caption, text) == 0) {
+    return;
+  }
+
+  strlcpy(caption, text, sizeof(caption));
+  captionDigit = digit;
+  captionIsNotice = notice;
+  if (draw && strcmp(icons[digit], INVALID_DIGIT) != 0) {   // Otherwise it's about to be drawn anyway
+    claim();
+    byte shown = showDigits;
+    showDigits = IPSClock::TIME;
+    showDigit(digit);
+    showDigits = shown;
+    release();
+  }
+}
+
+// White on a rounded patch that darkens the picture under it, so it can be read over any clock face, light or dark,
+// whatever is in the picture.
+void TFTs::drawCaption(TFT_eSprite &sprite) {
+  sprite.setTextFont(captionIsNotice ? 2 : 4);
+  // The bigger one's patch stays the same size while it counts
+  const int w = captionIsNotice ? std::min(sprite.textWidth(caption) + 14, (int)sprite.width()) : 60;
+  const int h = captionIsNotice ? 18 : 26, r = h / 2;
+  const int left = (sprite.width() - w) / 2, top = sprite.height() - h - (captionIsNotice ? 0 : 6);
+
+  for (int y = 0; y < h; y++) {
+    int dy = 2 * y + 1 - h, inset = 0;    // Twice the distance from the middle, so it's a whole number
+    while (inset < r && (h - 1 - 2 * inset) * (h - 1 - 2 * inset) + dy * dy > h * h) {
+      inset++;
+    }
+    for (int x = left + inset; x < left + w - inset; x++) {
+      sprite.drawPixel(x, top + y, (sprite.readPixel(x, top + y) >> 2) & 0x39E7);   // A quarter as bright
+    }
+  }
+
+  sprite.setTextDatum(TC_DATUM);
+  sprite.setTextColor(dimColor(TFT_WHITE));
+  sprite.drawString(caption, sprite.width() / 2, top + (captionIsNotice ? 1 : 3));
+}
+
 /* 
  * Displays the bitmap for the value to the given digit. 
  */
 void TFTs::showDigit(uint8_t digit) {
-  if (!enabled) {
+  if (!enabled || isCovered(digit)) {
     return;
   }
 
@@ -757,6 +799,9 @@ void TFTs::showDigit(uint8_t digit) {
   } else {
     unsigned long start = millis();
     TFT_eSprite& sprite = drawImage(digit);
+    if (*caption != 0 && digit == captionDigit) {
+      drawCaption(sprite);
+    }
 #ifdef DEBUG_OUTPUT
     Serial.printf("Draw image took %d ms\n", millis() - start);
 #endif

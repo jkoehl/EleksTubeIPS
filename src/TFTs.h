@@ -68,6 +68,14 @@ public:
 
   void invalidateAllDigits();
 
+  // A bit for each display that shows something else for now, so that digits and the weather leave it alone
+  void setCovered(uint8_t digits) { covered = digits; }
+  bool isCovered(uint8_t digit) { return covered & (1 << digit); }
+
+  // Text over the bottom of a digit of the time, or "" for none. A notice is smaller, and at the very bottom. Drawn
+  // right away if it's changed, unless draw is false because something else is about to be.
+  void setCaption(uint8_t digit, const char *text, bool notice = false, bool draw = true);
+
   void showAllDigits() { for (uint8_t digit=0; digit < NUM_DIGITS; digit++) showDigit(digit); }
   void showDigit(uint8_t digit);
   TFT_eSprite& drawImage(uint8_t digit);
@@ -117,9 +125,14 @@ private:
 #endif
   void drawStatus(uint8_t digit);
   void drawStatusEverywhere();
+  void drawCaption(TFT_eSprite &sprite);
   void pushRain(TFT_eSprite &sprite);
 
   byte showDigits = 0;
+  uint8_t covered = 0;
+  char caption[24] = "";
+  bool captionIsNotice = false;
+  uint8_t captionDigit = 0;
   image_justification_t imageJustification = MIDDLE_CENTER;
   uint16_t boxWidth = TFT_WIDTH;
   uint16_t boxHeight = TFT_HEIGHT;

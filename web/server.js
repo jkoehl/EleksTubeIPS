@@ -24,7 +24,7 @@ app.use(function(req, res, next) {
     next();
 });
 
-app.get('/scene_list', (req, res) => res.json({ scenes: ['beach', 'volcano'], scene: state[1]['scene'] }));
+app.get('/scene_list', (req, res) => res.json({ scenes: ['beach', 'volcano'], scene: state[1]['scene'], scene_hour: state[1]['scene_hour'], scene_between: state[1]['scene_between'] }));
 app.use(expressStaticGzip("src"));
 
 var uploadHandler = function (req, res) {
@@ -180,6 +180,11 @@ var state = {
 		'scene': 'beach',
 		'scene_order': 0,
 		'switch_scene': 1,
+		'scene_every': 30,
+		'scene_hour': 'volcano',
+		'scene_between': '',
+		'scene_warning': 60,
+		'scene_replays': 1,
 		'set_icon_clock': 'Foo'
 	},
 	"2": {

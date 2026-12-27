@@ -17,7 +17,7 @@ Weather::Weather(WeatherService *weatherService) {
 }
 
 void Weather::drawDisplay(int index, int display, bool showDay) {
-    if (!tfts->isEnabled() || IPSClock::getCustomData().value.length() > 0) {
+    if (!tfts->isEnabled() || tfts->isCovered(indexToScreen[display]) || IPSClock::getCustomData().value.length() > 0) {
         return;
     }
     

@@ -179,7 +179,9 @@ bool ScenePlayer::held() {
 }
 
 bool ScenePlayer::stop() {
-  releaseLights();
+  if (warned == 0) {
+    releaseLights();
+  }
   return endPlay();
 }
 
@@ -189,13 +191,7 @@ bool ScenePlayer::endPlay() {
   if (!active) {
     return false;
   }
-  if (engine != NULL) {
-    engine->end();
-    delete engine;
-    engine = NULL;
-  }
-  free(script);
-  script = NULL;
+  unload();
   active = false;     // Last, as the files can be deleted from now on
   return true;
 }
@@ -209,10 +205,53 @@ void ScenePlayer::fail(const char *why) {
   tfts->setStatus("Scene", why);
 }
 
-void ScenePlayer::begin() {
+// Reads a scene's script. Returns NULL, or what's wrong with it. unload() has to be called later either way.
+const char *ScenePlayer::load(const char *scene) {
+  engine = new (std::nothrow) SceneEngine;
+  script = (char*)malloc(MAX_SCRIPT + 1);
+  if (engine == NULL || script == NULL) {
+    delete engine;    // It has no files to close yet
+    engine = NULL;
+    return "no memory";
+  }
+
+  strlcpy(name, scene, sizeof(name));   // Which open() uses
+  void *file = open(SCRIPT);
+  int size = file != NULL ? read(file, (uint8_t*)script, MAX_SCRIPT + 1) : 0;
+  if (file != NULL) {
+    close(file);
+  }
+  if (size > 0 && size <= (int)MAX_SCRIPT) {
+    script[size] = 0;
+    return engine->load(script, this, StaticSprite::output_buffer);
+  }
+  delete engine;
+  engine = NULL;
+  return "script error";
+}
+
+void ScenePlayer::unload() {
+  if (engine != NULL) {
+    engine->end();
+    delete engine;
+    engine = NULL;
+  }
+  free(script);
+  script = NULL;
+}
+
+// So that the files aren't deleted or replaced while they're read. Returns false if they are being now, otherwise
+// active has to be cleared afterwards.
+bool ScenePlayer::borrow() {
   active = true;      // Before looking whether it's held, see hold()
   if (held()) {
     active = false;
+  }
+  return active;
+}
+
+void ScenePlayer::begin() {
+  if (!borrow()) {
     return;
   }
 
@@ -223,7 +262,9 @@ void ScenePlayer::begin() {
     return fail("none here");
   }
 
-  if (getSceneOrder().value == TAKE_TURNS) {
+  if (show[0] != 0) {
+    strlcpy(name, show, sizeof(name));
+  } else if (getSceneOrder().value == TAKE_TURNS) {
     // After the one before, even if that has been deleted. Without one, the chosen scene is first.
     const String last = name[0] != 0 ? String(name) : getScene().value;
     bool found = std::find(scenes.begin(), scenes.end(), last) != scenes.end();
@@ -239,27 +280,7 @@ void ScenePlayer::begin() {
   }
   advance = false;
 
-  engine = new (std::nothrow) SceneEngine;
-  script = (char*)malloc(MAX_SCRIPT + 1);
-  if (engine == NULL || script == NULL) {
-    delete engine;    // It has no files to close yet
-    engine = NULL;
-    return fail("no memory");
-  }
-
-  void *file = open(SCRIPT);
-  int size = file != NULL ? read(file, (uint8_t*)script, MAX_SCRIPT + 1) : 0;
-  if (file != NULL) {
-    close(file);
-  }
-  const char *why = "script error";
-  if (size > 0 && size <= (int)MAX_SCRIPT) {
-    script[size] = 0;
-    why = engine->load(script, this, StaticSprite::output_buffer);
-  } else {
-    delete engine;
-    engine = NULL;
-  }
+  const char *why = load(name);
   if (why != NULL) {
     return fail(why);
   }
@@ -349,10 +370,129 @@ bool ScenePlayer::visitDone(uint8_t plays) {
 }
 
 void ScenePlayer::waitForGap() {
-  gapWanted = true;
-  for (int i = 0; active && i < 6200; i++) {    // Longer than the longest scene
+  for (int i = 0; i < 6200; i++) {    // Longer than the longest scene
+    bool show = showSoon;             // It would wait for the weather if gapWanted was set
+    gapWanted = !show;
+    if (!show && !active) {
+      return;
+    }
     delay(100);
   }
+  gapWanted = true;
+}
+
+/*
+ * Shows at set times
+ */
+
+bool ScenePlayer::showsReady() {
+  if (held() || !available()) {
+    return false;
+  }
+  if (!showsStale || active) {        // Reading a script needs what the scene that's playing is using
+    return shows[0][0] != 0;
+  }
+  if (!borrow()) {
+    return false;
+  }
+  showsStale = false;
+  warned = opened = 0;    // It may be another scene now
+
+  std::vector<String> scenes = listScenes();
+  char playedLast[sizeof(name)];
+  strlcpy(playedLast, name, sizeof(name));
+  for (int i = 0; i < 2; i++) {
+    shows[i][0] = 0;
+    if (scenes.empty()) {
+      continue;
+    }
+
+    String scene = (i == 0 ? getSceneHour() : getSceneBetween()).value;
+    if (std::find(scenes.begin(), scenes.end(), scene) == scenes.end()) {   // Taking turns, or it was deleted
+      auto after = std::find_if(scenes.begin(), scenes.end(), [&](const String &other) { return other.compareTo(lastShow) > 0; });
+      scene = after != scenes.end() ? *after : scenes[0];
+    }
+
+    bool good = load(scene.c_str()) == NULL;    // If not, the show will say what's wrong
+    climaxes[i] = good ? engine->getClimax() : 0;
+    warnings[i] = good ? engine->getWarning() : 0xffa000;
+    unload();
+    strlcpy(shows[i], scene.c_str(), sizeof(shows[i]));
+  }
+  strlcpy(name, playedLast, sizeof(name));
+  active = false;
+  return shows[0][0] != 0;
+}
+
+void ScenePlayer::warn(int which, uint32_t left, uint32_t all, bool keepLast) {
+  // One at a time, as each takes a while. From the right, which has the seconds, as they're missed least.
+  int tube = NUM_DIGITS - (keepLast ? 2 : 1), changing = tube + 1, changed = __builtin_popcount(opened);
+  while (tube >= 0 && opened & (1 << tube)) {
+    tube--;
+  }
+  if (!active && tube >= 0 && changed <= (all - left) * changing / all && borrow()) {
+    char playedLast[sizeof(name)];
+    strlcpy(playedLast, name, sizeof(name));
+    if (load(shows[which]) == NULL && engine->drawOpening(tube) == NULL) {
+      covered |= 1 << displays[tube];
+      tfts->setCovered(covered);
+    }
+    unload();
+    strlcpy(name, playedLast, sizeof(name));
+    active = false;
+    opened |= 1 << tube;
+  }
+
+  // All the lights pulse in the scene's color, and more brightly once it's nearly time
+  bool soon = left <= std::min(all / 2, (uint32_t)10000);
+  uint8_t level = soon ? 2 : 1;
+  if (warned == level) {
+    return;
+  }
+  warned = level;
+
+  LightChange change = {};
+  change.fade = 1500;
+  change.zones = SceneLights::ALL_ZONES;
+  for (int c = 0; c < 3; c++) {
+    change.rgb[c] = warnings[which] >> (16 - 8 * c);
+  }
+  change.percent = soon ? 100 : 60;
+  change.effect = LightChange::PULSE;
+
+  portENTER_CRITICAL(&lightsMux);
+  if (!lightsOn) {
+    lights.clear();
+    lightsOn = true;
+  }
+  lights.apply(change, millis());
+  portEXIT_CRITICAL(&lightsMux);
+}
+
+bool ScenePlayer::endWarning() {
+  bool uncovered = covered != 0;
+  opened = covered = 0;
+  tfts->setCovered(0);
+  if (warned != 0) {
+    warned = 0;
+    if (!active) {
+      releaseLights();
+    }
+  }
+  return uncovered;
+}
+
+void ScenePlayer::startShow(int which) {
+  warned = 0;         // The scene takes over the lights and displays, which look like its start already
+  opened = covered = 0;
+  tfts->setCovered(0);
+  strlcpy(show, shows[which], sizeof(show));
+  strlcpy(lastShow, show, sizeof(lastShow));
+}
+
+void ScenePlayer::endShow() {
+  show[0] = 0;
+  showsStale = true;  // The next one might have a turn
 }
 
 /*
@@ -363,7 +503,7 @@ void ScenePlayer::waitForGap() {
 bool ScenePlayer::hold(AsyncWebServerRequest *request) {
   heldAt = millis();
   holding = true;
-  listStale = true;
+  listStale = showsStale = true;
   if (active) {
     if (request != NULL) {
       request->send(409, "text/plain", "Stopping the scene, try again");
@@ -400,7 +540,8 @@ void ScenePlayer::listHandler(AsyncWebServerRequest *request) {
   }
   json += ",\"scene\":" + getScene().toJSON() + ",\"playing\":" + (active ? "true" : "false") + ",\"plays\":" + String((uint32_t)plays)
     + ",\"slowest\":" + String((uint32_t)slowest) + ",\"late\":" + String((uint32_t)late) + ",\"stack\":" + String((uint32_t)stackLeft)
-    + ",\"lights\":true"    // So send_scene.py can tell that scripts can have them
+    + ",\"scene_hour\":" + getSceneHour().toJSON() + ",\"scene_between\":" + getSceneBetween().toJSON()
+    + ",\"lights\":true,\"climax\":true"    // So send_scene.py can tell that scripts can have them
     + ",\"heap\":" + String(ESP.getMinFreeHeap()) + ",\"problem\":\"" + (const char*)problem + "\"}";
   request->send(200, "application/json", json);
 }
@@ -494,7 +635,7 @@ void ScenePlayer::uploadHandler(AsyncWebServerRequest *request, const String &fi
     request->_tempFile.close();
   }
   fsChanged();
-  listStale = true;
+  listStale = showsStale = true;
 }
 
 void ScenePlayer::configure(AsyncWebServer *server) {
@@ -508,7 +649,7 @@ void ScenePlayer::configure(AsyncWebServer *server) {
   });
   // Once everything has been sent, rather than waiting for the hold to run out
   server->on("/scene_release", HTTP_POST, [this](AsyncWebServerRequest *request) {
-    listStale = true;
+    listStale = showsStale = true;
     failed = false;
     holding = false;
     broadcastFSChange();
