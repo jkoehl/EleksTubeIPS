@@ -1,0 +1,57 @@
+name Steamboat Willie
+length 35
+climax 15.9      # The whistles blow
+warning ffd9a0
+
+# The steamboat chugs along the river.
+0      tube 1  play boat-1.gif once
+0      tube 2  play boat-2.gif once
+0      tube 3  show wheel-3.png
+0      tube 4  show wheel-4.png
+0      tube 5  show minnie-5.png
+0      tube 6  show minnie-6.png
+
+# Mickey whistles at the wheel, and Minnie runs to catch the boat.
+4.8    tube 3  play wheel-3.gif once
+4.8    tube 4  play wheel-4.gif once
+9.6    tube 5  play minnie-5.gif once
+9.6    tube 6  play minnie-6.gif once
+
+# He pulls the cord, and the boat's whistles blow.
+12.8   tube 3  play cord-3.gif once
+12.8   tube 4  play cord-4.gif once
+15.2   tube 5  play whistles-5.gif once
+15.2   tube 6  play whistles-6.gif once
+
+# Then there's music: the goat, and the cow's teeth.
+20.8   tube 1  play goat-1.gif once
+20.8   tube 2  play goat-2.gif once
+26.4   tube 3  play teeth-3.gif once
+26.4   tube 4  play teeth-4.gif once
+
+33     tube 5  show minnie-5.png
+33     tube 6  show minnie-6.png
+33.4   tube 3  show wheel-3.png
+33.4   tube 4  show wheel-4.png
+33.8   tube 1  show boat-1.png
+33.8   tube 2  show boat-2.png
+
+# A flickering projector follows the film, and everything flares for the whistles.
+0      lights all    ffb870 12%
+0      lights 1-2    ffd9a0 75% flicker
+4.8    lights 1-2    ffb870 12% fade 0.6
+4.8    lights 3-4    ffd9a0 75% fade 0.3 flicker
+9.6    lights 3-4    ffb870 12% fade 0.6
+9.6    lights 5-6    ffd9a0 75% fade 0.3 flicker
+12     lights 5-6    ffb870 12% fade 0.6
+12.8   lights 3-4    ffd9a0 75% fade 0.3 flicker
+15.2   lights 5-6    ffd9a0 60% fade 0.3 flicker
+15.9   lights all    fff0d8 100% fade 0.1
+16.6   lights 1-4    ffb870 12% fade 1.5
+16.6   lights 5-6    ffd9a0 80% fade 0.8 flicker
+20.8   lights 5-6    ffb870 12% fade 0.6
+20.8   lights 1-2    ffd9a0 75% fade 0.3 flicker
+26.4   lights 1-2    ffb870 12% fade 0.6
+26.4   lights 3-4    ffd9a0 75% fade 0.3 flicker
+32     lights 3-4    ffb870 12% fade 1
+34     lights 1-2    ffd9a0 75% fade 1 flicker

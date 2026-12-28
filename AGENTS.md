@@ -2,7 +2,8 @@
 
 A personal, **public** fork of judge2005/EleksTubeIPS for one clock: an IPSTube gen3 (ESP32-S3, 8 MB flash, no
 PSRAM, six 135x240 displays) in a tiki bar. The fork adds fixed slide show pictures, auto-switch and scenes.
-`docs/user-guide.md` says what the features do. `tiki_clock/` has the artwork, scenes and scene tools.
+`docs/user-guide.md` says what the features do. `tiki_clock/` has the artwork, scenes and scene tools. `willie_clock/` has a
+second theme, from the public domain film Steamboat Willie, and `tools/theme.mjs` switches the clock between themes.
 
 ## Rules from the owner
 
@@ -91,3 +92,8 @@ lowest `stack` and `heap` seen. About 225 ms for `slowest` is normal, as a scene
 - The clock hasn't been watched for long. Check `heap`, `stack` and uptime after a day. The LED task's stack (2048 bytes)
   isn't reported.
 - The weather key was refused (401), so updating the weather between scenes is untested on the clock.
+- The Steamboat Willie theme was put on the clock with `tools/theme.mjs` on 2026-12-27, and every scene file was read back
+  intact. Tiki was then put back the same way: its scenes, sets and settings matched the copy saved outside the repo in
+  `tiki-clock-backup/tiki-theme-2026-12-27`, and shows have played since. There was 53 KB more free space than before the
+  switch, and the reason isn't known. The owner called Willie "ok for now as a test".
+- `theme.mjs` uploads with curl, as the clock dropped an upload from Node's `fetch()`. The reason isn't known.

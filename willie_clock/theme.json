@@ -1,0 +1,29 @@
+{
+  "settings": {
+    "clock_face": "steamboat_willie",
+    "weather_icons": "steamboat_weather",
+    "slide_show": "steamboat_slides",
+    "slide_transition": 1,
+    "scene_hour": "steamboat-willie",
+    "scene_between": "steamboat-willie",
+    "scene_every": 10,
+    "led_pattern": 7,
+    "matrix_hue": 25,
+    "matrix_saturation": 90
+  },
+  "sets": {
+    "faces": [
+      "sets/steamboat_willie.tar.gz"
+    ],
+    "weather": [
+      "sets/steamboat_weather.tar.gz"
+    ],
+    "slides": [
+      "sets/steamboat_slides.tar.gz"
+    ]
+  },
+  "scenes": [
+    "../tiki_clock/scene-previewer/scenes/steamboat-willie"
+  ],
+  "unpacked": 320000
+}
