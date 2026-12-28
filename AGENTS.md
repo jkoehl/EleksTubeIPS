@@ -97,5 +97,5 @@ lowest `stack` and `heap` seen. About 225 ms for `slowest` is normal, as a scene
   `tiki-clock-backup/tiki-theme-2026-12-27`, and shows have played since. There was 53 KB more free space than before the
   switch, and the reason isn't known. The owner called Willie "ok for now as a test".
 - `tiki_clock/theme.json` is the same tiki theme made from the repo's own files. Its packed scenes and sets are identical to
-  that copy, but it was only sent to a pretend clock. It leaves out settings that aren't about looks or shows, such as display hours.
+  that copy, but it was only sent to a pretend clock. Its Scene Times are newer: the owner put the volcano on the hour. It leaves out settings that aren't about looks or shows, such as display hours.
 - `theme.mjs` uploads with curl, as the clock dropped an upload from Node's `fetch()`. The reason isn't known.
