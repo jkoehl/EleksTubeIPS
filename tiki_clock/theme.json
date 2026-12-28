@@ -1,0 +1,57 @@
+{
+  "settings": {
+    "clock_face": "tiki_mugs_bold",
+    "weather_icons": "monochrome",
+    "slide_show": "blank",
+    "slide_transition": 1,
+    "scene_every": 10,
+    "scene_hour": "octopus-family-full",
+    "scene_between": "beach-to-volcano-half",
+    "scene_warning": 120,
+    "scene_replays": 1,
+    "led_pattern": 7,
+    "led_hue": 110,
+    "led_saturation": 255,
+    "led_value": 189,
+    "breath_per_min": 1,
+    "hue_per_led": 7,
+    "matrix_speed": 16,
+    "matrix_hue": 85,
+    "matrix_saturation": 255,
+    "matrix_value": 255,
+    "matrix_hue_cycling": false,
+    "matrix_hue_cycle_time": 139,
+    "weather_hue": 20,
+    "weather_saturation": 166,
+    "weather_value": 250
+  },
+  "sets": {
+    "faces": [
+      "clock-faces/tiki_mugs_bold.tar.gz",
+      "clock-faces/tiki_bamboo_bold.tar.gz"
+    ],
+    "weather": [
+      "../data/ips/weather/monochrome.tar.gz"
+    ],
+    "slides": [
+      "../data/ips/slides/blank.tar.gz"
+    ]
+  },
+  "scenes": [
+    "scene-previewer/scenes/beach-to-volcano-half",
+    "scene-previewer/scenes/octopus-family-full"
+  ],
+  "unpacked": 0,
+  "remove": {
+    "faces": [
+      "steamboat_willie"
+    ],
+    "weather": [
+      "steamboat_weather"
+    ],
+    "slides": [
+      "steamboat_slides"
+    ]
+  },
+  "reclaims": 380000
+}
